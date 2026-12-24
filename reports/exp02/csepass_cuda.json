@@ -1,0 +1,35 @@
+{
+ "experiment": "csepass_cuda",
+ "environment": {
+  "timestamp_utc": "2026-12-24T04:50:54+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 7.1,
+  "on_ac_power": true,
+  "battery_percent": 47,
+  "background_cpu_percent": 8.3,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cu132",
+  "torch_threads": 8,
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU, 610.88, P0, 2542 MHz, 28.42 W, 64",
+  "git_commit": "HEAD",
+  "git_dirty": true,
+  "seed": 20261223,
+  "battery_percent_end": 47,
+  "process_peak_rss_mb": 613.296875
+ },
+ "reps": 7,
+ "section_seconds": 6.370350100012729,
+ "merged": {
+  "full_products_before": 8,
+  "full_products_after": 8
+ },
+ "split": {
+  "full_products_before": 8,
+  "full_products_after": 1
+ }
+}

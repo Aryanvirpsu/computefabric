@@ -1,0 +1,58 @@
+#include <torch/extension.h>
+
+#include "engine.hpp"
+
+namespace py = pybind11;
+using namespace cf;
+
+PYBIND11_MODULE(_core, m) {
+  py::register_exception<EngineError>(m, "EngineError", PyExc_ValueError);
+
+  py::class_<Expr, std::shared_ptr<Expr>>(m, "Expr")
+      .def_property_readonly("shape", [](const Expr& e) { return py::make_tuple(e.rows, e.cols); })
+      .def_property_readonly("is_leaf", &Expr::is_leaf)
+      .def("signature", &Expr::signature);
+
+  py::class_<Plan>(m, "Plan")
+      .def_readonly("kind", &Plan::kind)
+      .def_readonly("predicted_s", &Plan::predicted_s)
+      .def_readonly("native_s", &Plan::native_s)
+      .def_readonly("plan_s", &Plan::plan_s)
+      .def_readonly("error_estimate", &Plan::error_estimate)
+      .def_readonly("steps", &Plan::steps)
+      .def_readonly("rejected", &Plan::rejected);
+
+  auto as_expr = [](const ExprPtr& e) { return std::const_pointer_cast<Expr>(e); };  // Expr has no mutators
+  py::class_<Engine>(m, "Engine")
+      .def(py::init([](double tolerance, double max_slowdown, double min_gain, std::size_t budget_bytes, int max_candidates,
+                       bool copy_inputs) {
+             return std::make_unique<Engine>(Config{tolerance, max_slowdown, min_gain, budget_bytes, max_candidates, copy_inputs});
+           }),
+           py::kw_only(), py::arg("tolerance"), py::arg("max_slowdown"), py::arg("min_gain"), py::arg("budget_bytes"),
+           py::arg("max_candidates"), py::arg("copy_inputs"))
+      .def("leaf", [=](Engine& e, const at::Tensor& t) { return as_expr(e.leaf(t)); })
+      .def("low_rank", [=](Engine& e, std::shared_ptr<Expr> b, std::shared_ptr<Expr> u, std::shared_ptr<Expr> v, double s) {
+        return as_expr(e.low_rank(b, u, v, s)); })
+      .def("combine", [=](Engine& e, const std::vector<std::pair<double, std::shared_ptr<Expr>>>& t) {
+        return as_expr(e.combine({t.begin(), t.end()})); })
+      .def("append", [=](Engine& e, std::shared_ptr<Expr> b, std::shared_ptr<Expr> r) { return as_expr(e.append(b, r)); })
+      .def("matmul", [](Engine& e, std::shared_ptr<Expr> a, std::shared_ptr<Expr> b, bool t, bool store) {
+        return e.matmul(a, b, t, store); })
+      .def("explain", [](Engine& e, std::shared_ptr<Expr> a, std::shared_ptr<Expr> b, bool t) { return e.explain(a, b, t); })
+      .def("set_cost", [](Engine& e, const std::string& key, const py::dict& d) {
+        DeviceCost c;
+        auto get = [&](const char* k) { return d[k].cast<double>(); };
+        c.mm_fixed = get("mm_fixed"); c.mm_per_flop = get("mm_per_flop"); c.mm_per_byte = get("mm_per_byte");
+        c.axpy_fixed = get("axpy_fixed"); c.axpy_per_byte = get("axpy_per_byte"); c.check = get("check");
+        e.set_cost(key, c); })
+      .def("clear", &Engine::clear)
+      .def_property_readonly("last_plan", &Engine::last_plan, py::return_value_policy::copy)
+      .def_property_readonly("stored_bytes", &Engine::stored_bytes)
+      .def_property_readonly("stored_count", &Engine::stored_count)
+      .def_property_readonly("stats", [](const Engine& e) {
+        auto& s = e.stats();
+        return py::dict(py::arg("requests") = s.requests, py::arg("native") = s.native, py::arg("exact") = s.exact,
+                        py::arg("append") = s.append, py::arg("synthesis") = s.synthesis,
+                        py::arg("numerical_rejections") = s.numerical_rejections, py::arg("invalidated") = s.invalidated,
+                        py::arg("evicted") = s.evicted); });
+}

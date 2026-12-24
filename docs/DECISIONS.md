@@ -1,0 +1,19 @@
+# Decisions
+
+1. **CPU-only PyTorch for now.** EXP-01 asks for CPU benchmarks; CUDA belongs to EXP-06.
+2. **Python 3.13 in a project environment,** leaving system Python alone.
+3. **8 threads.** Calibration chose it. The 16-thread default would have inflated every speedup.
+4. **Reuse kernels live in `benchmarks/`,** not `src/`, so EXP-01 does not quietly become the engine.
+5. **Models and data already on disk.** Nothing beyond Python packages was downloaded.
+6. **Recommend PIVOT after EXP-01.** Reasons are in its report.
+
+## EXP-02
+
+7. **Link the C++ engine to PyTorch's own libraries.** All methods then use the same kernels, CUDA needs no toolkit, and
+   PyTorch's change counter gives versioning without hashing.
+8. **Keep synthesized results only when asked for twice.** They are cheap to rebuild and carry extra error.
+9. **Check accuracy before returning,** even though the GPU stall costs more than planning. Returning unverified results would
+   break the correctness contract.
+10. **Allow a first request to run up to 10% slower** if that stores a reusable base result.
+11. **No tensor searching.** EXP-01 showed it loses.
+12. **Recommend PIVOT after EXP-02.** Reasons are in its report.

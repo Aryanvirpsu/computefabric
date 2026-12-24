@@ -1,0 +1,116 @@
+{
+ "experiment": "real_gram",
+ "environment": {
+  "timestamp_utc": "2026-12-24T04:12:30+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 6.0,
+  "on_ac_power": false,
+  "battery_percent": 44,
+  "background_cpu_percent": 8.3,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cpu",
+  "torch_threads": 8,
+  "cuda_used": false,
+  "git_commit": "HEAD",
+  "git_dirty": true,
+  "seed": 20261223,
+  "battery_percent_end": 42,
+  "process_peak_rss_mb": 1317.72265625
+ },
+ "reps": 15,
+ "rows": 8985,
+ "features": 2304,
+ "timings": {
+  "direct": {
+   "median_ms": 2016.9026000075974,
+   "p95_ms": 2173.101679998217,
+   "min_ms": 1995.9281000192277,
+   "max_ms": 2209.0300999989267,
+   "n": 5
+  },
+  "synthesis": {
+   "median_ms": 1415.2576999913435,
+   "p95_ms": 1455.9929200157057,
+   "min_ms": 1412.3192999977618,
+   "max_ms": 1459.9195000191685,
+   "n": 5
+  },
+  "expert_manual_eigh": {
+   "median_ms": 1619.01019999641,
+   "p95_ms": 1648.0945999966934,
+   "min_ms": 1572.6187999825925,
+   "max_ms": 1648.6282999976538,
+   "n": 5
+  },
+  "no_reuse": {
+   "median_ms": 9378.347650010255,
+   "p95_ms": 9388.064365014725,
+   "min_ms": 9367.551300005289,
+   "max_ms": 9389.144000015222,
+   "n": 2
+  }
+ },
+ "speedup_vs_exact_cache": {
+  "synthesis": 1.4251133203655657,
+  "expert_manual_eigh": 1.2457627506065556,
+  "no_reuse": 0.21505948332011257
+ },
+ "component_timings": {
+  "one_training_gram": {
+   "median_ms": 164.9666999874171,
+   "p95_ms": 178.20687999483198,
+   "min_ms": 155.24049999658018,
+   "max_ms": 178.52089999360032,
+   "n": 5
+  },
+  "all_fold_grams": {
+   "median_ms": 237.08419999456964,
+   "p95_ms": 243.53394000791013,
+   "min_ms": 216.56889998121187,
+   "max_ms": 244.63560001458973,
+   "n": 5
+  }
+ },
+ "max_accuracy_difference": {
+  "exact_cache": 0.0,
+  "synthesis": 0.0,
+  "expert_manual": 0.000555574893951416
+ },
+ "best_accuracy": 0.985515296459198,
+ "dataset_statistics": {
+  "refreshes": 21,
+  "timings": {
+   "direct": {
+    "median_ms": 2368.0134000023827,
+    "p95_ms": 2374.8208000091836,
+    "min_ms": 2348.739300010493,
+    "max_ms": 2374.879300012253,
+    "n": 5
+   },
+   "incremental": {
+    "median_ms": 212.48560000094585,
+    "p95_ms": 218.94031999981962,
+    "min_ms": 203.34379997802898,
+    "max_ms": 220.5041999986861,
+    "n": 5
+   }
+  },
+  "speedup_vs_recompute": {
+   "incremental": 11.144347663991544
+  },
+  "error": {
+   "incremental": {
+    "rel_fro": 5.25712828053471e-07,
+    "max_abs": 0.04138211235022027
+   },
+   "direct": {
+    "rel_fro": 5.663071329569027e-07,
+    "max_abs": 0.04618622919770132
+   }
+  }
+ }
+}

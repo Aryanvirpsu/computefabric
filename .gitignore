@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.pytest_cache/
+*.npy
+*.npz
+/tmp/
+reports/exp01/*_quick.json
+build/
+*.pyd
+*.so
+*.egg-info/
+build.log

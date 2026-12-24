@@ -1,0 +1,46 @@
+{
+ "experiment": "real_lora_loop",
+ "environment": {
+  "timestamp_utc": "2026-12-24T04:14:54+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 5.9,
+  "on_ac_power": false,
+  "battery_percent": 41,
+  "background_cpu_percent": 12.8,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cpu",
+  "torch_threads": 8,
+  "cuda_used": false,
+  "git_commit": "HEAD",
+  "git_dirty": true,
+  "seed": 20261223,
+  "battery_percent_end": 41,
+  "process_peak_rss_mb": 3003.671875
+ },
+ "reps": 5,
+ "train_steps": 30,
+ "batch": 64,
+ "timings": {
+  "direct": {
+   "median_ms": 1506.8192000035197,
+   "p95_ms": 1700.6691600079648,
+   "min_ms": 1447.9510000091977,
+   "max_ms": 1747.5937000126578,
+   "n": 5
+  },
+  "reuse": {
+   "median_ms": 1124.863600009121,
+   "p95_ms": 1137.381379987346,
+   "min_ms": 1114.7409999975935,
+   "max_ms": 1138.856899982784,
+   "n": 5
+  }
+ },
+ "speedup": {
+  "reuse": 1.339557258312298
+ }
+}
