@@ -4,8 +4,20 @@
 
 Research into deriving new results from past computations instead of recomputing them.
 
-**Status:** EXP-02 is finished: a small C++20 runtime that plans matrix products around earlier results. Its recommendation
-is **PIVOT**; read [the report](reports/exp02/REPORT.md). Earlier: [EXP-01](reports/exp01/REPORT.md).
+**Status:** EXP-03 is finished: ordinary PyTorch code can now reuse earlier matrix products without declaring anything. It helps
+when rows of data change, and rarely elsewhere. The recommendation is **PIVOT**; read [the report](reports/exp03/REPORT.md).
+Earlier: [EXP-02](reports/exp02/REPORT.md), [EXP-01](reports/exp01/REPORT.md).
+
+```python
+import computefabric
+
+with computefabric.auto() as cf:             # watches this thread's PyTorch calls
+    g1 = x.T @ x                             # computed and remembered
+    g2 = x[mask].T @ x[mask]                 # from g1 minus the missing rows, if that is faster and accurate
+cf.last_plan.kind                            # "native", "exact", "blocks", "rows" or "synthesis"
+```
+
+Relationships can also be declared by hand:
 
 ```python
 from computefabric import Fabric
@@ -18,7 +30,7 @@ z = X @ (W + fab.low_rank(u, v))             # W + u vᵀ, from the stored resul
 fab.last_plan.kind                           # "native", "exact", "append" or "synthesis"
 ```
 
-Do not write to a registered tensor through `.data` or NumPy; see [Limitations](docs/LIMITATIONS.md).
+Do not write to tensors through `.data` aliases made before a session; see [Limitations](docs/LIMITATIONS.md).
 
 ## Run it
 
@@ -34,6 +46,8 @@ uv run python -m experiments.exp02.micro --device cuda
 uv run python -m experiments.exp02.workloads --sections adapters strength growing ridge csepass --reps 7
 uv run python -m experiments.exp02.workloads --sections ridge --device cpu --reps 5
 ```
+
+EXP-03 commands are listed at the end of its report.
 
 The workloads use torchvision's AlexNet and torchaudio's wav2vec 2.0 checkpoints from `~/.cache/torch/hub/checkpoints`, and
 Windows' speech synthesiser. EXP-01 commands are unchanged:

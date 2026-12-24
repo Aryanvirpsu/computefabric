@@ -1,4 +1,4 @@
-#include "engine.hpp"
+#include "internal.hpp"
 
 #include <c10/core/GradMode.h>
 #include <c10/core/InferenceMode.h>
@@ -15,24 +15,6 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 double since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
-
-double unit_roundoff(at::ScalarType t) { return t == at::kDouble ? 0x1p-53 : 0x1p-24; }
-
-// Error constants. These give statistical estimates, not worst-case bounds: rounding errors in long
-// sums mostly cancel, and worst-case bounds would reject nearly everything. tests/test_engine.py
-// checks measured error against the estimate over many shapes and scales.
-constexpr double kMatmul = 8, kAdd = 4;
-
-// Error of a computed product P = X Y with inner dimension n. The first term covers data of one sign,
-// where P is large; the second covers mixed signs, where terms partly cancel and P is about sqrt(n)
-// smaller than ||X|| ||Y||.
-// Error also grows with sqrt(n). MKL sums in blocks, which hides it until n is in the thousands; CUDA
-// kernels show it from a few hundred. The divisors are fitted to measurements (docs/EXPERIMENTS.md).
-struct Rounding { double u; bool cuda; };
-double product_error(Rounding k, double size, double nx, double ny, double n) {
-  const double growth = std::max(1.0, std::sqrt(n) / (k.cuda ? 16 : 48));
-  return kMatmul * k.u * growth * (size + nx * ny / std::sqrt(n));
-}
 
 std::string coeff_text(double c) { return std::format("{:x}", std::bit_cast<std::uint64_t>(c)); }
 
@@ -66,15 +48,47 @@ std::optional<std::vector<double>> small_lstsq(const std::vector<std::vector<dou
 
 at::Tensor apply_left(const at::Tensor& a, const at::Tensor& b, bool trans_a) { return at::mm(trans_a ? a.t() : a, b); }
 
-ExprPtr leaf_expr(const LeafPtr& l) {
+}  // namespace
+
+bool counted(const at::Tensor& t) { return !t.is_inference() && t.storage().unsafeGetStorageImpl()->resizable(); }
+
+bool Leaf::intact() const {
+  if (owned) return true;
+  if (revoked) return false;
+  if (tensor.defined()) return tensor.unsafeGetTensorImpl()->version_counter().current_version() == version && counted(tensor);
+  auto s = storage.lock();
+  return s && s->resizable() && counter.current_version() == version;
+}
+
+at::Tensor Leaf::get() const {
+  if (!intact()) return {};
+  if (tensor.defined()) return tensor;
+  c10::Storage s(storage.lock());
+  at::Tensor t = at::empty({0}, at::TensorOptions(dtype).device(s.device()));
+  t.set_(s, offset, {rows, cols}, strides);
+  t.unsafeGetTensorImpl()->set_version_counter(counter);
+  return t;
+}
+
+ExprPtr leaf_expr(const LeafPtr& l, const at::Device& d) {
   SumExpr s;
   s.dense.emplace(l->id, std::pair{1.0, l});
-  return std::make_shared<Expr>(Expr{l->tensor.size(0), l->tensor.size(1), l->tensor.scalar_type(), l->tensor.device(), std::move(s)});
+  return std::make_shared<Expr>(Expr{l->rows, l->cols, l->dtype, d, std::move(s)});
+}
+
+LeafPtr make_leaf(LeafId id, const at::Tensor& t, bool owned) {
+  auto l = std::make_shared<Leaf>();
+  l->id = id;
+  l->tensor = t;
+  l->version = t.unsafeGetTensorImpl()->version_counter().current_version();
+  l->owned = owned;
+  l->rows = t.size(0); l->cols = t.size(1); l->offset = t.storage_offset();
+  l->strides = t.strides().vec();
+  l->dtype = t.scalar_type();
+  return l;
 }
 
 std::string left_signature(const Request& r) { return (r.trans_a ? "T|" : "N|") + r.a->signature(); }
-
-}  // namespace
 
 // ---- IR ---------------------------------------------------------------------------
 
@@ -90,8 +104,10 @@ std::vector<LeafPtr> Expr::leaves() const {
   if (auto* s = std::get_if<SumExpr>(&node)) {
     for (auto& [_, t] : s->dense) out.push_back(t.second);
     for (auto& [_, t] : s->low_rank) { out.push_back(t.u); out.push_back(t.v); }
+  } else if (auto* a = std::get_if<AppendExpr>(&node)) {
+    out = a->blocks;
   } else {
-    out = std::get<AppendExpr>(node).blocks;
+    out = std::get<RowsExpr>(node).srcs;
   }
   return out;
 }
@@ -102,6 +118,8 @@ std::string Expr::signature() const {
     s = "S";
     for (auto& [id, t] : sum->dense) s += std::format("+{}*{}", coeff_text(t.first), id);
     for (auto& [ids, t] : sum->low_rank) s += std::format("+{}*{}.{}", coeff_text(t.coeff), ids.first, ids.second);
+  } else if (auto* r = std::get_if<RowsExpr>(&node)) {
+    s = std::format("W{:x}.{:x}.{}.{}", r->h1, r->h2, r->ids->size(), r->affine);
   } else {
     s = "R";
     for (auto& b : std::get<AppendExpr>(node).blocks) s += std::format("/{}", b->id);
@@ -109,7 +127,10 @@ std::string Expr::signature() const {
   return s;
 }
 
-bool Entry::intact() const { return result.unsafeGetTensorImpl()->version_counter().current_version() == version; }
+bool Entry::intact() const {
+  if (!result.storage().unsafeGetStorageImpl()->resizable()) return false;  // exported to NumPy
+  return result.unsafeGetTensorImpl()->version_counter().current_version() == version;
+}
 
 ExprPtr Engine::leaf(const at::Tensor& input) {
   c10::InferenceMode normal(false);
@@ -117,25 +138,29 @@ ExprPtr Engine::leaf(const at::Tensor& input) {
   if (t.dim() != 2) throw EngineError("only 2-D tensors are supported");
   if (t.scalar_type() != at::kFloat && t.scalar_type() != at::kDouble) throw EngineError("only float32 and float64 are supported");
   if (t.layout() != at::kStrided) throw EngineError("only dense tensors are supported");
-  if (t.is_inference() && !cfg_.copy_inputs)
+  // NumPy can write to this storage unseen, so the only safe thing to keep is a copy.
+  const bool copy = cfg_.copy_inputs || (!t.is_inference() && !counted(t));
+  if (t.is_inference() && !copy)
     throw EngineError("inference tensors have no version counter; use copy_inputs=True");
   const auto ver = t.is_inference() ? 0u : t.unsafeGetTensorImpl()->version_counter().current_version();
   TensorKey key{t.storage().unsafeGetStorageImpl(), t.storage_offset(), t.sizes().vec(), t.strides().vec(), ver};
-  if (!cfg_.copy_inputs) {
+  if (!copy) {
     if (auto it = leaves_.find(key); it != leaves_.end()) {
       // An alias made with .data has its own counter, so also ask the original whether it changed.
       // Writes made only through such an alias stay invisible: see docs/LIMITATIONS.md.
-      if (auto l = it->second.lock(); l && l->intact()) return leaf_expr(l);
+      if (auto l = it->second.lock(); l && l->intact()) return leaf_expr(l, t.device());
     }
   } else {
     t = t.clone();
+    ++stats_.snapshots;
+    stats_.snapshot_bytes += t.nbytes();
   }
-  auto l = std::make_shared<const Leaf>(Leaf{next_++, t, t.unsafeGetTensorImpl()->version_counter().current_version()});
-  if (!cfg_.copy_inputs) {
+  auto l = make_leaf(next_++, t, copy);
+  if (!copy) {
     if (leaves_.size() > 4096) std::erase_if(leaves_, [](auto& kv) { return kv.second.expired(); });
     leaves_[key] = l;
   }
-  return leaf_expr(l);
+  return leaf_expr(l, t.device());
 }
 
 ExprPtr Engine::combine(const std::vector<std::pair<double, ExprPtr>>& terms) {
@@ -171,6 +196,7 @@ ExprPtr Engine::low_rank(const ExprPtr& base, const ExprPtr& u, const ExprPtr& v
   if (scale == 0.0) return base;
   SumExpr delta;
   auto ul = u->leaf(), vl = v->leaf();
+  ul->pin(); vl->pin();  // small, and needed to correct later requests
   delta.low_rank.emplace(std::pair{ul->id, vl->id}, LowRankTerm{scale, ul, vl});
   auto d = std::make_shared<Expr>(Expr{base->rows, base->cols, base->dtype, base->device, std::move(delta)});
   return combine({{1.0, base}, {1.0, d}});
@@ -189,7 +215,8 @@ ExprPtr Engine::append(const ExprPtr& base, const ExprPtr& rows) {
 }
 
 at::Tensor Engine::materialize(const Expr& e) const {
-  if (e.is_leaf()) return e.leaf()->tensor;
+  if (e.is_leaf()) return e.leaf()->get();
+  if (std::holds_alternative<RowsExpr>(e.node)) throw EngineError("internal: selected rows have no stored form");
   if (auto* a = std::get_if<AppendExpr>(&e.node)) {
     std::vector<at::Tensor> ts;
     for (auto& b : a->blocks) ts.push_back(b->tensor);
@@ -225,6 +252,7 @@ double Engine::native_cost(const Request& r) const {
   const auto c = cost_for(r);
   const double n = r.trans_a ? r.a->rows : r.a->cols, m = r.trans_a ? r.a->cols : r.a->rows;
   double t = mm_cost(c, m, n, r.b->cols);
+  if (r.av.defined()) return t;  // operands already formed
   auto form = [&](const Expr& e) {
     if (e.is_leaf()) return 0.0;
     if (std::holds_alternative<AppendExpr>(e.node)) return axpy_cost(c, e.rows, e.cols, 1);
@@ -240,6 +268,8 @@ double Engine::synthesis_cost(const Request& r, const Synthesis& s) const {
   const auto c = cost_for(r);
   const double n = r.trans_a ? r.a->rows : r.a->cols, m = r.trans_a ? r.a->cols : r.a->rows, p = r.b->cols;
   double t = c.check;
+  for (auto& f : s.fresh) if (!f.second->intact()) return std::numeric_limits<double>::infinity();
+  for (auto& l : s.low_rank) if (!l.u->intact() || !l.v->intact()) return std::numeric_limits<double>::infinity();
   t += s.sources.size() * axpy_cost(c, m, p, 1);
   for (auto& f : s.fresh) { (void)f; t += mm_cost(c, m, n, p) + axpy_cost(c, m, p, 1); }
   for (auto& l : s.low_rank) {
@@ -273,14 +303,15 @@ void Engine::erase(const EntryPtr& e) {
   std::erase_if(inner_, [&](auto& kv) { return kv.first.first == e->id || kv.first.second == e->id; });
 }
 
-void Engine::clear() { lru_.clear(); by_key_.clear(); inner_.clear(); leaves_.clear(); seen_.clear(); bytes_ = 0; }
+void Engine::clear() { lru_.clear(); by_key_.clear(); inner_.clear(); leaves_.clear(); seen_.clear(); slots_.clear(); lefts_.clear(); credit_ = 16; bytes_ = 0; }
 
 EntryPtr Engine::put(const Request& r, const std::string& key, const at::Tensor& t, double abs_error) {
   const std::size_t bytes = t.nbytes();
+  ++since_sweep_;
   if (bytes > cfg_.budget_bytes) return nullptr;
   if (auto old = find(key)) return old;
   while (bytes_ + bytes > cfg_.budget_bytes) { ++stats_.evicted; erase(EntryPtr(lru_.back())); }
-  auto e = std::make_shared<Entry>(Entry{next_++, key, left_signature(r), r, t,
+  auto e = std::make_shared<Entry>(Entry{next_++, key, left_signature(r), Request{r.a, r.b, r.trans_a, {}, {}}, t,
       t.unsafeGetTensorImpl()->version_counter().current_version(), abs_error, bytes});
   lru_.push_front(e);
   by_key_[key] = lru_.begin();
@@ -297,7 +328,7 @@ std::vector<EntryPtr> Engine::entries_for(const std::string& left_key) {
 }
 
 double Engine::norm(const LeafPtr& l) const {
-  if (l->norm < 0) l->norm = at::norm(l->tensor).item<double>();
+  if (l->norm < 0) l->norm = item(at::norm(l->get()));
   return l->norm;
 }
 
@@ -313,13 +344,21 @@ double Engine::norm_bound(const Expr& e) const {
   return s;
 }
 
+double Engine::left_norm(const Request& r) const {
+  if (!r.av.defined()) return norm_bound(*r.a);
+  if (!r.a->is_leaf()) return item(at::norm(r.av));
+  auto l = r.a->leaf();
+  if (l->norm < 0) l->norm = item(at::norm(r.av));
+  return l->norm;
+}
+
 double Engine::inner(const EntryPtr& x, const EntryPtr& y) {
   auto key = std::minmax(x->id, y->id);
   auto it = inner_.find(key);
   if (it != inner_.end()) return it->second;
   double v;
-  if (x == y) { v = at::norm(x->result).item<double>(); v *= v; }
-  else v = at::sum(x->result * y->result).item<double>();
+  if (x == y) { v = item(at::norm(x->result)); v *= v; }
+  else v = item(at::sum(x->result * y->result));
   return inner_[key] = v;
 }
 
@@ -431,21 +470,23 @@ void Engine::warm_norms(const std::vector<LeafPtr>& ls) const {
   std::vector<LeafPtr> need;
   std::vector<at::Tensor> ns;
   for (auto& l : ls)
-    if (l->norm < 0) { need.push_back(l); ns.push_back(at::norm(l->tensor)); }
+    if (l->norm < 0) { need.push_back(l); ns.push_back(at::norm(l->get())); }
   if (need.empty()) return;
+  ++stats_.readbacks;
   const at::Tensor v = at::stack(ns).to(at::kCPU, at::kDouble);
   for (std::size_t i = 0; i < need.size(); ++i) need[i]->norm = v[i].item<double>();
 }
 
 std::optional<std::pair<at::Tensor, double>> Engine::run_synthesis(const Request& r, const Synthesis& s,
                                                                     const std::string& left_key, Plan& plan) {
-  std::vector<LeafPtr> used = r.a->leaves();
+  std::vector<LeafPtr> used;
+  if (!r.av.defined()) used = r.a->leaves();
   for (auto& f : s.fresh) used.push_back(f.second);
   for (auto& x : s.sources)
-    if (x.entry->abs_error < 0) for (auto& l : x.entry->request.b->leaves()) used.push_back(l);
+    if (settle(x.entry); x.entry->abs_error < 0) for (auto& l : x.entry->request.b->leaves()) used.push_back(l);
   warm_norms(used);
 
-  const double u = unit_roundoff(r.a->dtype), na = norm_bound(*r.a);
+  const double u = unit_roundoff(r.a->dtype), na = left_norm(r);
   const Rounding k{u, r.a->device.is_cuda()};
   const double inner_dim = static_cast<double>(r.b->rows);
   auto too_inaccurate = [&](double err, double size, const char* when) {
@@ -466,20 +507,24 @@ std::optional<std::pair<at::Tensor, double>> Engine::run_synthesis(const Request
   double size = std::sqrt(std::max(0.0, stored2));
   if (s.fresh.empty() && s.low_rank.empty() && too_inaccurate(err, size, "before execution")) return std::nullopt;
 
-  const at::Tensor a = materialize(*r.a);
+  const at::Tensor a = r.av.defined() ? r.av : materialize(*r.a);
   const at::Tensor left = r.trans_a ? a.t() : a;
   std::vector<at::Tensor> measured;  // tensors whose norms the check needs, read back in one transfer
   std::vector<std::pair<at::Tensor, double>> parts;
   for (auto& x : s.sources) parts.emplace_back(x.entry->result, x.w);
+  std::vector<EntryPtr> added;
+  const double outer = static_cast<double>(left.size(0));
   for (auto& [c, l] : s.fresh) {
-    parts.emplace_back(at::mm(left, l->tensor), c);
+    parts.emplace_back(at::mm(left, l->get()), c);
     measured.push_back(parts.back().first);
-    const Request sub{r.a, leaf_expr(l), r.trans_a};
-    put(sub, left_key + "@" + sub.b->signature(), parts.back().first, -1.0);
+    stats_.flops_done += 2 * outer * inner_dim * static_cast<double>(l->cols);
+    const Request sub{r.a, leaf_expr(l, r.a->device), r.trans_a};
+    added.push_back(put(sub, left_key + "@" + sub.b->signature(), parts.back().first, -1.0));
     plan.steps.push_back(std::format("compute and store op(A) @ leaf {}", l->id));
   }
   std::vector<at::Tensor> au;
   for (auto& t : s.low_rank) {
+    stats_.flops_done += 2 * static_cast<double>(t.u->cols) * outer * (inner_dim + static_cast<double>(r.b->cols));
     au.push_back(at::mm(left, t.u->tensor));
     measured.push_back(au.back());
     measured.push_back(t.u->tensor);
@@ -503,11 +548,14 @@ std::optional<std::pair<at::Tensor, double>> Engine::run_synthesis(const Request
 
   double others = 0;
   if (!measured.empty()) {
+    ++stats_.readbacks;
     const at::Tensor vals = at::stack(at::_foreach_norm(measured)).to(at::kCPU, at::kDouble);
     const double* v = vals.const_data_ptr<double>();
-    for (auto& [c, l] : s.fresh) {
-      const double part = *v++;
-      err += std::abs(c) * (product_error(k, part, na, norm(l), inner_dim) + kAdd * u * part);
+    for (std::size_t i = 0; i < s.fresh.size(); ++i) {
+      auto& [c, l] = s.fresh[i];
+      const double part = *v++, e = product_error(k, part, na, norm(l), inner_dim);
+      if (added[i] && added[i]->abs_error < 0) added[i]->abs_error = e;
+      err += std::abs(c) * (e + kAdd * u * part);
       others += std::abs(c) * part;
     }
     for (auto& t : s.low_rank) {
@@ -523,7 +571,7 @@ std::optional<std::pair<at::Tensor, double>> Engine::run_synthesis(const Request
   }
   // Corrections may cancel the stored part. If the triangle inequality cannot rule that out, measure.
   size -= others;
-  if (!(size > 0) || !(err <= cfg_.tolerance * size)) size = at::norm(out).item<double>();
+  if (!(size > 0) || !(err <= cfg_.tolerance * size)) size = item(at::norm(out));
   if (too_inaccurate(err, size, "after execution")) return std::nullopt;
   plan.error_estimate = err / size;
   for (auto& x : s.sources) plan.steps.push_back(std::format("{:.6g} * stored result {}", x.w, x.entry->id));
@@ -547,7 +595,7 @@ std::pair<at::Tensor, double> Engine::compute(const Request& r, bool store, Plan
   auto* bb = std::get_if<AppendExpr>(&r.b->node);
   if (aa && (!r.trans_a || bb)) {
     auto prefix = [](const AppendExpr& e, std::size_t n) -> ExprPtr {
-      if (n == 1) return leaf_expr(e.blocks[0]);
+      if (n == 1) return leaf_expr(e.blocks[0], e.blocks[0]->tensor.device());
       AppendExpr p{{e.blocks.begin(), e.blocks.begin() + n}};
       std::int64_t rows = 0;
       for (auto& b : p.blocks) rows += b->tensor.size(0);
@@ -668,6 +716,7 @@ at::Tensor Engine::matmul(const ExprPtr& a, const ExprPtr& b, bool trans_a, bool
   if (a->signature() == b->signature()) r.b = r.a;
   Plan p;
   auto out = compute(r, store, p);
+  if (cfg_.copy_outputs && store) out.first = out.first.clone();
   ++stats_.requests;
   if (p.kind == "native") ++stats_.native;
   else if (p.kind == "exact") ++stats_.exact;

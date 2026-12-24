@@ -1,5 +1,7 @@
 # Prior work, and what is left for us
 
+The EXP-03 update is at the end and supersedes the MEMPHIS and LIMA rows of this table.
+
 How far each source was read is stated, because it limits the claims. "Background" means general knowledge, not
 re-checked for EXP-01.
 
@@ -40,3 +42,28 @@ smaller, and makes the moat smaller too.
 
 EXP-02 found one exception: deriving a result when no piece of it was ever stored alone, for example one variant from
 another. That needs solving for weights, which the runtime does.
+
+## EXP-03 update
+
+Read this time: targeted sections (found by keyword, not cover to cover) of the LIMA, MEMPHIS, HADAD and LINVIEW papers;
+SystemDS's `LineageRewriteReuse.java` (rule list, the append rule and its matcher) and a skim of `LineageCache.java`; the
+Differential Dataflow README; PyTorch's `cse_pass.py`. No public LINVIEW or HADAD code turned up in a GitHub search, so for
+those only the papers count. **None of these systems was run**, so there is no speed comparison with them.
+
+| System | What it already does | What we did not find in it |
+|---|---|---|
+| LIMA / SystemDS | Automatic, at run time, without annotations. Appended rows and columns, column ranges, appended ones-columns. A compile-time rule turns cross-validation over a *list of folds* into sums of per-fold products | Removing rows (the rewrite file contains no subtraction), arbitrary row subsets, recentring, combining several results with weights. The append rule handles one appended row (`TODO: support for block of rows`). |
+| MEMPHIS | LIMA's reuse extended to GPU and Spark, with memory management and delayed caching. Compared against PyTorch and faster on its workloads | New partial-reuse rules. Its contribution is where and when to cache |
+| LINVIEW | Compiles a program into triggers that carry low-rank deltas through products, powers and inverses | Use without declaring what changes; choosing among several past results |
+| HADAD | Finds rewrites over stored views from a set of algebraic laws, cost-based, with completeness results for its fragment | Running inside an eager program; relations at the level of rows; rounding error |
+| Differential Dataflow | General additions and removals over collections, including iteration | Dense matrix kernels. Programs must be written in its operators |
+| PyTorch compiler | CSE and pattern rewrites within one captured graph | Reuse between calls; any of the algebra above |
+
+**Consequences for our claims**
+
+- Automatic runtime reuse of matrix products, including partial reuse, is **not new**. LIMA had it in 2021.
+- Subtracting removed rows is textbook downdating, and Differential Dataflow has the general form of it.
+- What we have not found elsewhere is the combination: unmodified eager PyTorch and library code, one row-multiset rule that
+  covers appends, removals, windows, folds and recentring, weighted and low-rank synthesis from several results, and a rounding
+  check before the answer is used. That is an integration, and absence from what we read is weak evidence.
+- LIMA and SystemDS are **ahead** on columns: our engine misses column subsets and appended columns, which they handle.

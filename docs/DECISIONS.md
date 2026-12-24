@@ -17,3 +17,17 @@
 10. **Allow a first request to run up to 10% slower** if that stores a reusable base result.
 11. **No tensor searching.** EXP-01 showed it loses.
 12. **Recommend PIVOT after EXP-02.** Reasons are in its report.
+
+## EXP-03
+
+13. **Watch operators, do not capture graphs.** Reuse here is between runs and across library code, where FX fails and Dynamo
+    breaks the program into pieces.
+14. **Only matrix products may be replaced.** Everything else runs as written, so a gap in the engine costs time, not
+    correctness.
+15. **Describe rows as multisets** instead of adding a rule each for append, delete, window and fold.
+16. **Drop a relation when in doubt.** A mutated or exposed tensor becomes a new, unrelated one.
+17. **Sum stored CUDA products in short blocks.** Slower per product, but differences of plain float32 products broke a ridge
+    solve on real data.
+18. **Freeze before the held-out suite, and keep its first result,** although it missed the target.
+19. **scikit-learn as the outside workload.** It runs unmodified on PyTorch tensors and is not ours.
+20. **Recommend PIVOT after EXP-03.** Reasons are in its report.

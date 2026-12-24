@@ -1,5 +1,27 @@
 # Experiments
 
+## EXP-03 Automatic computational discovery — PIVOT
+
+[Report](../reports/exp03/REPORT.md). Raw data: `reports/exp03/*.json`.
+
+GPU accuracy of `XᵀX` in float32 (7,188 x 2,304 real features), relative to float64. This is why `kBlock` is 256:
+
+| Rows per block | Time | Error, real data | Error, constant data |
+|---|---|---|---|
+| All at once | 8.1 ms | 3.6e-5 | 1.3e-5 |
+| 2048 | 9.0 | 7.5e-6 | 1.2e-5 |
+| 1024 | 9.4 | 3.7e-6 | 1.0e-5 |
+| 512 | 10.7 | 1.7e-6 | 7.3e-6 |
+| 256 | 13.1 | 8.4e-7 | 1.2e-6 |
+
+Failed or negative results, kept on purpose:
+- Held-out discovery reached 67% (CPU) and 69% (GPU) against a target of 80%.
+- Every scikit-learn search on the GPU was slower than the best conventional baseline.
+- Differences of plain GPU products wrecked a weakly regularised ridge before products were summed in blocks.
+- Random programs found four bugs that hand-written tests missed.
+- An early GPU run of the block suite was discarded: isolated-mode snapshots overflowed GPU memory and slowed whatever was timed
+  next. Isolated mode is now timed alone.
+
 ## EXP-02 Minimal synthesis runtime — PIVOT
 
 [Report](../reports/exp02/REPORT.md). Raw data: `reports/exp02/*.json`.

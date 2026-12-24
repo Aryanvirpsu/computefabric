@@ -71,14 +71,21 @@ class Fabric:
     tolerance     largest accepted estimate of relative Frobenius error; above it, run natively
     max_slowdown  extra time a cache miss may take in order to store a reusable base result
     budget_bytes  limit on stored results; least recently used go first
-    copy_inputs   keep private copies of inputs, which protects against writes PyTorch cannot see
+    ownership     "shared": inputs and results share memory with the caller. Counted writes are detected, and
+                  memory NumPy has seen is copied. Writes through tensor.data or DLPack are NOT detected.
+                  "isolated": private copies of every input, and results are never shared
+    copy_inputs   copy inputs only; kept from EXP-02
     """
 
     def __init__(self, *, tolerance: float = 1e-5, max_slowdown: float = 0.10, min_gain: float = 0.05,
                  budget_bytes: int = 2 << 30, max_candidates: int = 8, copy_inputs: bool = False,
-                 costs: dict[str, dict] | None = None):
+                 ownership: str = "shared", costs: dict[str, dict] | None = None):
+        if ownership not in ("shared", "isolated"):
+            raise ValueError("ownership must be 'shared' or 'isolated'")
+        isolated = ownership == "isolated"
         self._engine = _core.Engine(tolerance=tolerance, max_slowdown=max_slowdown, min_gain=min_gain,
-                                    budget_bytes=budget_bytes, max_candidates=max_candidates, copy_inputs=copy_inputs)
+                                    budget_bytes=budget_bytes, max_candidates=max_candidates, copy_inputs=copy_inputs or isolated,
+                                    copy_outputs=isolated, min_work=0.0)
         self.costs = {}
         for key, c in (costs or {}).items():
             self.set_cost(key, c)
@@ -103,9 +110,8 @@ class Fabric:
         return LowRank(self.matrix(u), self.matrix(v), scale)
 
     def matmul(self, a: Matrix, b: Matrix, *, store: bool = True) -> torch.Tensor:
-        """Returned tensors may be shared with the store and earlier callers; clone before writing.
-
-        If one is written to anyway, the store notices and drops it.
+        """With shared ownership, returned tensors may also be held by the store and earlier callers: clone before
+        writing. If one is written to anyway, or handed to NumPy, the store notices and drops it.
         """
         return self._engine.matmul(a._expr, b._plain(), a._trans, store)
 

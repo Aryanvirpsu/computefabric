@@ -25,11 +25,11 @@ PYBIND11_MODULE(_core, m) {
   auto as_expr = [](const ExprPtr& e) { return std::const_pointer_cast<Expr>(e); };  // Expr has no mutators
   py::class_<Engine>(m, "Engine")
       .def(py::init([](double tolerance, double max_slowdown, double min_gain, std::size_t budget_bytes, int max_candidates,
-                       bool copy_inputs) {
-             return std::make_unique<Engine>(Config{tolerance, max_slowdown, min_gain, budget_bytes, max_candidates, copy_inputs});
+                       bool copy_inputs, bool copy_outputs, double min_work) {
+             return std::make_unique<Engine>(Config{tolerance, max_slowdown, min_gain, budget_bytes, max_candidates, copy_inputs, min_work, copy_outputs});
            }),
            py::kw_only(), py::arg("tolerance"), py::arg("max_slowdown"), py::arg("min_gain"), py::arg("budget_bytes"),
-           py::arg("max_candidates"), py::arg("copy_inputs"))
+           py::arg("max_candidates"), py::arg("copy_inputs"), py::arg("copy_outputs"), py::arg("min_work"))
       .def("leaf", [=](Engine& e, const at::Tensor& t) { return as_expr(e.leaf(t)); })
       .def("low_rank", [=](Engine& e, std::shared_ptr<Expr> b, std::shared_ptr<Expr> u, std::shared_ptr<Expr> v, double s) {
         return as_expr(e.low_rank(b, u, v, s)); })
@@ -45,6 +45,18 @@ PYBIND11_MODULE(_core, m) {
         c.mm_fixed = get("mm_fixed"); c.mm_per_flop = get("mm_per_flop"); c.mm_per_byte = get("mm_per_byte");
         c.axpy_fixed = get("axpy_fixed"); c.axpy_per_byte = get("axpy_per_byte"); c.check = get("check");
         e.set_cost(key, c); })
+      .def("auto_matmul", &Engine::auto_matmul)
+      .def("describe", [=](Engine& e, const at::Tensor& t) { return as_expr(e.describe(t)); })
+      .def("touch", &Engine::touch)
+      .def("distrust", &Engine::distrust)
+      .def("note_copy", [](Engine& e, const at::Tensor& o, std::shared_ptr<Expr> a) { e.note_copy(o, a); })
+      .def("note_combine", [](Engine& e, const at::Tensor& o, std::shared_ptr<Expr> a, double ca, std::shared_ptr<Expr> b, double cb) {
+        e.note_combine(o, a, ca, b, cb); })
+      .def("note_product", &Engine::note_product)
+      .def("note_affine", [](Engine& e, const at::Tensor& o, std::shared_ptr<Expr> a, std::optional<at::Tensor> scale, std::optional<at::Tensor> shift) {
+        e.note_affine(o, a, scale.value_or(at::Tensor()), shift.value_or(at::Tensor())); })
+      .def("note_select", [](Engine& e, const at::Tensor& o, std::shared_ptr<Expr> a, const at::Tensor& i) { e.note_select(o, a, i); })
+      .def("note_cat", [](Engine& e, const at::Tensor& o, const std::vector<std::shared_ptr<Expr>>& in) { e.note_cat(o, {in.begin(), in.end()}); })
       .def("clear", &Engine::clear)
       .def_property_readonly("last_plan", &Engine::last_plan, py::return_value_policy::copy)
       .def_property_readonly("stored_bytes", &Engine::stored_bytes)
@@ -54,5 +66,10 @@ PYBIND11_MODULE(_core, m) {
         return py::dict(py::arg("requests") = s.requests, py::arg("native") = s.native, py::arg("exact") = s.exact,
                         py::arg("append") = s.append, py::arg("synthesis") = s.synthesis,
                         py::arg("numerical_rejections") = s.numerical_rejections, py::arg("invalidated") = s.invalidated,
-                        py::arg("evicted") = s.evicted); });
+                        py::arg("evicted") = s.evicted, py::arg("rows") = s.rows, py::arg("declined") = s.declined,
+                        py::arg("unprofitable") = s.unprofitable, py::arg("readbacks") = s.readbacks,
+                        py::arg("index_transfers") = s.index_transfers, py::arg("snapshots") = s.snapshots,
+                        py::arg("snapshot_bytes") = s.snapshot_bytes, py::arg("verified_bytes") = s.verified_bytes,
+                        py::arg("flops_native") = s.flops_native, py::arg("flops_done") = s.flops_done,
+                        py::arg("discovery_s") = s.discovery_s); });
 }
