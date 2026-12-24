@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Runners have no GPU, so install the locked versions but with the CPU build of torch
+      # instead of the multi-gigabyte CUDA one. CUDA tests skip themselves.
+      - name: Install dependencies
+        run: |
+          uv export --frozen --no-hashes --no-emit-project --prune torch --prune torchvision -o requirements-ci.txt
+          torch=$(uv export --frozen --no-hashes --no-emit-project | grep -oE '^torch==[0-9.]+')
+          uv venv
+          uv pip install --torch-backend cpu -r requirements-ci.txt "$torch"
+      - name: Build the engine
+        run: uv run --no-sync python native/build.py
+      - name: Test
+        run: uv run --no-sync pytest -q

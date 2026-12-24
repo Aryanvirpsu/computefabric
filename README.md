@@ -1,5 +1,7 @@
 # ComputeFabric
 
+[![CI](https://github.com/Aryanvirpsu/computefabric/actions/workflows/ci.yml/badge.svg)](https://github.com/Aryanvirpsu/computefabric/actions/workflows/ci.yml)
+
 Research into deriving new results from past computations instead of recomputing them.
 
 **Status:** EXP-02 is finished: a small C++20 runtime that plans matrix products around earlier results. Its recommendation
