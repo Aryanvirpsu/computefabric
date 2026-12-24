@@ -3,6 +3,8 @@ name = "computefabric"
 version = "0.0.2"
 description = "History-aware computational optimization engine (research, EXP-02 minimal runtime)"
 requires-python = ">=3.11,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["numpy>=2.1", "torch>=2.6", "psutil", "threadpoolctl"]
 
 [dependency-groups]

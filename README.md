@@ -47,3 +47,7 @@ uv run python -m experiments.exp01.realistic --threads 8 --reps 9
 
 [Architecture](docs/ARCHITECTURE.md) · [Research](docs/RESEARCH.md) · [Roadmap](docs/ROADMAP.md) ·
 [Limitations](docs/LIMITATIONS.md) · [Experiments](docs/EXPERIMENTS.md) · [Decisions](docs/DECISIONS.md)
+
+## License
+
+[MIT](LICENSE)
