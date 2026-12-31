@@ -76,3 +76,22 @@ Collaborative Optimizer, HADAD, LIMA and MEMPHIS in [section 7 of the report](..
 - Persistent partial reuse is **not new**: Incoop (2011) and Data Canopy (2017) have it for chunks of data.
 - LIMA and its authors' 2026 follow-up name reuse across processes as an extension still to be made. We built a version of it for matrix products.
   It works and rarely pays.
+
+## Closing reassessment: transferring knowledge instead of results
+
+A literature check only; nothing was built or run. It asked whether proofs, constraints or search experience are better things to reuse.
+"Checked" means the quoted figure was found in the paper itself; none was read in full.
+
+| Work | Finding | Read |
+|---|---|---|
+| [IBM, incremental hardware verification](https://www.cs.utexas.edu/~hunt/FMCAD/FMCAD11/papers/8.pdf) (2011) | 30-61x faster on unchanged designs, 2-3x after a large change | Checked |
+| [FuseIC3](https://www.cs.utexas.edu/~hunt/FMCAD/FMCAD17/preprints/s7p2.pdf) (2017) | Median 1.75x across design variants | Checked |
+| [CLAD](https://arxiv.org/abs/2612.11771) (2026 preprint) | 3.8-5.1x less time per property when reusing proofs on one design | Checked |
+| [Cross-problem clause sharing](https://publikationen.bibliothek.kit.edu/1000170323/152753260) (thesis) | Slight or no speedup with checking, about 10% where checking could be skipped | Checked |
+| [Reoptimization of integer programs](https://arxiv.org/abs/2308.08986) (2023) | Branching history helps in general, not when the objective changes | Checked |
+| [Unit commitment](https://arxiv.org/abs/1902.01697) (2019) | 4.3x faster with guarantees, on similar instances | Checked |
+| [Cache-a-lot](https://arxiv.org/abs/2504.07642) (2025) | Reuses solver results across formulas; saved 5% on one suite, far more on harder ones | Checked |
+| [REM](https://arxiv.org/abs/2610.27377) (2026 preprint) | Agent memory cut one model's cost by 17%, but made the strongest models worse | Checked |
+| [GreenTrie](https://arxiv.org/abs/1501.07174), [verification witnesses](https://www.sosy-lab.org/research/pub/2024-SPIN.Software_Verification_Witnesses_2.0.pdf), [Cadence proof caching](https://dvcon-proceedings.org/wp-content/uploads/ML_Driven-Verification-A-Step-Function-in-Productivity-and-Throughput.pdf) | Reuse across programs, exchange between tools, a commercial tool's technique | Search summary |
+
+Program synthesis, abstract interpretation, provenance and meta-learning were not studied in depth.

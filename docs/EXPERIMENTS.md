@@ -15,7 +15,8 @@ Failed or negative results, kept on purpose:
 
 [Report](../reports/exp03/REPORT.md). Raw data: `reports/exp03/*.json`.
 
-GPU accuracy of `XᵀX` in float32 (7,188 x 2,304 real features), relative to float64. This is why `kBlock` is 256:
+GPU accuracy of `XᵀX` in float32 (7,188 x 2,304 real features), relative to float64. This is why `kBlock` is 256. No raw file or script
+was kept for this table:
 
 | Rows per block | Time | Error, real data | Error, constant data |
 |---|---|---|---|

@@ -17,7 +17,7 @@ PyTorch operators (CPU or CUDA)
 | Part | How it works |
 |---|---|
 | Representation | Immutable, typed. A sum is stored as coefficients over input tensors plus low-rank terms, so equal expressions match regardless of how they were written |
-| Identity | Storage address, layout and PyTorch's in-place change counter. Contents are never hashed |
+| Identity | Storage address, layout and PyTorch's in-place change counter. Contents are hashed only when a store is used (EXP-04A) |
 | Immutability | Inputs and stored results are checked against that counter on every use. Changed inputs raise an error; changed results are dropped. EXP-03 added the ownership rules below |
 | Registry | In memory, least recently used evicted beyond a byte budget. Synthesized results are kept only when requested twice |
 | Synthesis | Each stored result with the same left matrix is a vector over input tensors. The planner solves for weights over up to three of them, then prices any leftover full or low-rank products |

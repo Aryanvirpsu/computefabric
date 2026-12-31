@@ -1,5 +1,15 @@
 # EXP-04A: Persistent and transferable computation
 
+> **Corrections (closure, 31 December 2026).** The text below is as published. Its verdict stands, but:
+>
+> - **"Still ahead ... with program startup, 14%" is not established.** Startup was timed in two repetitions only: 19.6 and 19.9 s
+>   native, 19.0 and 15.1 s for ComputeFabric.
+> - **An accuracy loss was left out.** On the CPU cross-validation chain, answers after the solve had about 5x more error than native
+>   (1.2e-3 against 2.6e-4). Hand-written reuse had the same loss.
+> - **Errors were measured in the first repetition only,** for the second and fourth job of each chain.
+> - **The default test suite has 670 tests.** "708" includes extra random seeds.
+> - **The 20-35x accuracy gain on the GPU** (21x and 34x, on two of three workloads) was not isolated from other differences.
+
 December 2026. **Recommendation: STOP.** Do not build persistent or distributed computation infrastructure on this engine.
 
 The mechanism works. A program can derive a result nobody stored from results that finished programs left on disk, with no
@@ -126,7 +136,7 @@ operands, for narrow matrices, on GPUs, and when little will be reused.
 | System | Already does | Not found in what we read |
 |---|---|---|
 | [Bazel remote cache](https://bazel.build/remote/caching) | Content-addressed results keyed by hashed inputs, shared between machines, with fallback to running | Anything but exact matches |
-| [DVC run cache](https://dvc.org/doc/user-guide/pipelines/run-cache), [joblib](https://joblib.readthedocs.io/en/stable/memory.html), [Nix](https://nix.dev/manual/nix/2.28/store/derivation/outputs/content-address), [IncPy](https://pg.ucsd.edu/publications/IncPy-memoization-in-Python-interpreter_ISSTA-2011.pdf) | Persistent exact reuse of stages, functions or builds; IncPy does it automatically | Partial reuse inside a computation |
+| [DVC run cache](https://dvc.org/doc/user-guide/pipelines/run-cache), [joblib](https://joblib.readthedocs.io/en/stable/user_guide/memory.html), [Nix](https://nix.dev/manual/nix/2.28/store/derivation/outputs/content-address), [IncPy](https://pg.ucsd.edu/publications/IncPy-memoization-in-Python-interpreter_ISSTA-2011.pdf) | Persistent exact reuse of stages, functions or builds; IncPy does it automatically | Partial reuse inside a computation |
 | [Incoop](https://www.cl.cam.ac.uk/~ey204/teaching/ACS/R212_2013_2014/papers/bhatotia_SOCC_2011.pdf) (2011) | Persistent partial reuse across runs, with content-based chunks that survive insertions | Subtracting removed data; matrix algebra |
 | [Data Canopy](https://nivdayan.github.io/datacanopy.pdf) (2017) | Stored per-chunk aggregates that assemble new statistics | Dense matrix products; unmodified programs |
 | [F-IVM](https://arxiv.org/abs/2303.08583) | Maintains covariance matrices in a database under updates | Programs outside the database |

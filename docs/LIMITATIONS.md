@@ -1,5 +1,7 @@
 # Limitations
 
+Development has ended, so none of these will be fixed here. See the [final report](../FINAL_REPORT.md).
+
 ## EXP-04A persistent history
 
 - **Slower than plain PyTorch in most cases tested,** including every GPU workload. With nothing to reuse it cost 49% on the CPU.
@@ -9,7 +11,8 @@
 - **Any changed bit is a different row.** Re-normalised or re-exported data matches nothing.
 - **Relations between tensors must still be seen in the new process.** A merged weight file, for example, is opaque.
 - **Writes are not forced to disk,** and concurrent writers can briefly exceed the budget.
-- **Not verified on Linux** until CI runs. Big-endian machines will reject the files.
+- **Reuse can lose accuracy after a solve.** On the CPU cross-validation chain, error was about 5x that of native.
+- **Not verified on Linux.** CI has not run on this code. Big-endian machines will reject the files.
 
 ## EXP-03 automatic discovery
 
@@ -30,7 +33,7 @@
   does not count, overflowed an 8 GB card once.
 - **`shared` mode has blind spots:** `.data` or DLPack aliases made before the session, and C++ writers that skip the change
   counter. Neither mode protects against concurrent writes.
-- **One thread, one process, dense matrices.** History is lost on exit.
+- **One thread, dense matrices.** History is lost on exit unless a store is used.
 
 ## EXP-03 evidence
 
@@ -51,7 +54,7 @@
 - **The tolerance covers the matrix product only.** Later steps, such as ill-conditioned solves, can amplify it.
 - **Only** float32 and float64, dense 2-D matrices, one device per request. Low-rank changes and combinations apply to the
   right-hand matrix only; appends are for whole blocks of rows. No half precision, which most large models use.
-- **Stored results keep their inputs alive,** and that memory is not counted in the budget. History is lost on exit.
+- **Stored results keep their inputs alive,** and that memory is not counted in the budget. With `Fabric`, history is lost on exit.
 - **Rejecting after execution wastes that work:** on the GPU, cancellation is often only visible at the end.
 - **Not thread-safe.**
 

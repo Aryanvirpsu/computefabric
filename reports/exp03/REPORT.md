@@ -1,5 +1,8 @@
 # EXP-03: Automatic computational discovery
 
+> **Correction (closure, 31 December 2026).** In section 5, the raw data gives GPU overheads of 1.5% for fresh products and 0.5% for MLP
+> inference, not 2% and 1%. The block-size measurements behind the GPU accuracy fix have no raw file or script. No conclusion changes.
+
 December 2026. **Recommendation: PIVOT.** Do not build EXP-04 as a general engine.
 
 Discovery works: ordinary PyTorch code, and unmodified scikit-learn, reuse earlier matrix products with nothing declared. But it

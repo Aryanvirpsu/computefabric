@@ -41,3 +41,9 @@
 25. **Feed stored results to the existing planner** instead of writing a second one.
 26. **No network code.** Its break-even speed was calculated instead.
 27. **Recommend STOP after EXP-04A.** Reasons are in its report.
+
+## Closure
+
+28. **End development.** Reasons are in the [final report](../FINAL_REPORT.md).
+29. **Correct published reports with dated notes at the top,** leaving the original text and raw data unchanged.
+30. **Do not build a knowledge-transfer platform.** The idea is sound but lives inside specialist tools.

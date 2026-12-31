@@ -8,6 +8,9 @@ See [LIMITATIONS](../../docs/LIMITATIONS.md) before quoting any number.
 
 > **Correction from EXP-02:** these runs were on battery, which slowed native products more than reuse. On AC power the
 > 25.5x result at n = 2048, rank 16 is about 14x. The conclusion does not change.
+>
+> **Added at closure (31 December 2026).** The same applies to section 2. On AC power, combining 2, 4 and 8 results ran about 21x, 12x
+> and 7.5x faster, and 11x, 7x and 5x with the rank-16 term (`exp02/synthesis_rerun_exp02.json`).
 
 ## 1. The earlier 26x result reproduces, but overhead removes most of it
 

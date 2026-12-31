@@ -1,7 +1,7 @@
 [project]
 name = "computefabric"
 version = "0.0.2"
-description = "History-aware computational optimization engine (research, EXP-02 minimal runtime)"
+description = "Research prototype (concluded): deriving matrix products from earlier results"
 requires-python = ">=3.11,<3.14"
 license = "MIT"
 license-files = ["LICENSE"]
