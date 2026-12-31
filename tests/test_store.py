@@ -334,7 +334,8 @@ PRELUDE = textwrap.dedent("""
 
 
 def spawn(code, *args):
-    return subprocess.Popen([sys.executable, "-c", PRELUDE + textwrap.dedent(code), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}  # the package may not be installed, as in CI
+    return subprocess.Popen([sys.executable, "-c", PRELUDE + textwrap.dedent(code), *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
 
 
 def finish(p):
@@ -372,7 +373,7 @@ def test_killed_while_writing(tmp_path):
             torch.manual_seed(torch.seed())
             gram(torch.randint(-9, 10, (3000, 300), dtype=torch.float64))
     """, tmp_path)
-    p.stdout.readline()
+    assert p.stdout.readline().strip() == "go"  # otherwise it died early and this would test nothing
     t = threading.Timer(2.0, p.kill)
     t.start()
     p.communicate(timeout=60)

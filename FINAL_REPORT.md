@@ -95,7 +95,7 @@ GPU with plain PyTorch (1.04 s against 2.52 s), though less accurately.
 | Subtracting nearly equal results destroys accuracy | GPU error estimate too low on some real data |
 | A result as large as its inputs costs about as much to move as to recompute on fast hardware | Speculative writes, copies and extra memory |
 | Whether two opaque arrays are usefully related cannot be known without work | One thread per session, one device per request, no half precision |
-| A tolerance on one product does not bound later steps | No forced disk writes; Linux not verified |
+| A tolerance on one product does not bound later steps | No forced disk writes; CUDA not tested on Linux |
 
 Fixing the right-hand column would improve the prototype. It would not change the conclusion **[H]**.
 
@@ -174,12 +174,14 @@ None of these is claimed as new or commercially valuable.
 - Do helper facts found by AI for one hardware proof survive real design changes? We found no test of this, which is weak evidence that
   none exists. [CLAD](https://arxiv.org/abs/2612.11771) reports 3.8-5.1x less time when reusing proofs between properties of one *unchanged*
   design **[L, preprint]**.
-- Does the engine build and pass on Linux since EXP-03?
+- Does CUDA execution work on Linux? Only the CPU path is tested there.
 
 ## 12. State of the repository
 
-**Tests.** On 31 December 2026, after a clean rebuild on Windows: **670 passed, 0 failed, 0 skipped**, CUDA included. Last CI run: 24
-December, on EXP-02 code, passing on Linux and Windows without a GPU. **Code from EXP-03 and EXP-04A has never been built on Linux.**
+**Tests.** On 31 December 2026, after a clean rebuild on Windows: **670 passed, 0 failed, 0 skipped**, CUDA included. 
+CI has no GPU, so CUDA tests are skipped there. Its first run on the EXP-03 and EXP-04A code built the engine on Linux and Windows. On each,
+411 tests passed, 257 were skipped and 2 failed. The failures were in how the tests started helper programs, not in the engine. The same
+fault let a third test, which kills a program mid-write, pass there without testing anything. All three tests were corrected.
 
 **Known correctness issues**
 

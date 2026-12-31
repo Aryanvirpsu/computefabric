@@ -7,6 +7,7 @@
 > - **An accuracy loss was left out.** On the CPU cross-validation chain, answers after the solve had about 5x more error than native
 >   (1.2e-3 against 2.6e-4). Hand-written reuse had the same loss.
 > - **Errors were measured in the first repetition only,** for the second and fourth job of each chain.
+> - **A store written on Windows is now read correctly on Linux,** in CI. No network transfer was tested.
 > - **The default test suite has 670 tests.** "708" includes extra random seeds.
 > - **The 20-35x accuracy gain on the GPU** (21x and 34x, on two of three workloads) was not isolated from other differences.
 

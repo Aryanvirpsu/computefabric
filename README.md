@@ -69,8 +69,8 @@ uv run python -m experiments.exp02.workloads --sections adapters strength growin
 uv run python -m experiments.exp02.workloads --sections ridge --device cpu --reps 5
 ```
 
-EXP-03 and EXP-04A commands are listed at the end of their reports. All 670 tests passed on Windows with a GPU at closure. The code added
-since EXP-02 has not been built on Linux.
+EXP-03 and EXP-04A commands are listed at the end of their reports. All 670 tests passed on Windows with a GPU at closure. On Linux,
+CI builds the engine and runs the CPU tests; CUDA has not been tested there.
 
 The workloads use torchvision's AlexNet and torchaudio's wav2vec 2.0 checkpoints from `~/.cache/torch/hub/checkpoints`, and
 Windows' speech synthesiser. EXP-01 commands are unchanged:

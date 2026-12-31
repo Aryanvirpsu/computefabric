@@ -12,7 +12,7 @@ Development has ended, so none of these will be fixed here. See the [final repor
 - **Relations between tensors must still be seen in the new process.** A merged weight file, for example, is opaque.
 - **Writes are not forced to disk,** and concurrent writers can briefly exceed the budget.
 - **Reuse can lose accuracy after a solve.** On the CPU cross-validation chain, error was about 5x that of native.
-- **Not verified on Linux.** CI has not run on this code. Big-endian machines will reject the files.
+- **CUDA is not tested on Linux.** CI covers the CPU path there, including reading a store written on Windows. Big-endian machines will reject the files.
 
 ## EXP-03 automatic discovery
 
