@@ -15,19 +15,8 @@
 namespace cf {
 namespace {
 
-using Clock = std::chrono::steady_clock;
-struct Timer {  // adds its lifetime to a counter
-  double& total;
-  Clock::time_point t0 = Clock::now();
-  ~Timer() { total += std::chrono::duration<double>(Clock::now() - t0).count(); }
-};
-
 constexpr std::size_t kMaxTerms = 12, kMaxRecords = 64;
 
-bool usable(const at::Tensor& t) {
-  return t.defined() && t.dim() == 2 && t.layout() == at::kStrided && (t.scalar_type() == at::kFloat || t.scalar_type() == at::kDouble) &&
-         (t.is_cpu() || t.is_cuda()) && t.numel() > 0 && !t.is_neg();
-}
 bool row_major(const at::Tensor& t) { return t.stride(0) >= t.stride(1); }
 
 std::uint64_t mix(std::uint64_t x) {  // splitmix64
@@ -35,6 +24,12 @@ std::uint64_t mix(std::uint64_t x) {  // splitmix64
   return x ^ (x >> 31);
 }
 
+}  // namespace
+
+bool usable(const at::Tensor& t) {
+  return t.defined() && t.dim() == 2 && t.layout() == at::kStrided && (t.scalar_type() == at::kFloat || t.scalar_type() == at::kDouble) &&
+         (t.is_cpu() || t.is_cuda()) && t.numel() > 0 && !t.is_neg();
+}
 const LeafPtr& source_of(const RowsExpr& r, std::int64_t id) {  // srcs ascend by row_base
   auto it = std::upper_bound(r.srcs.begin(), r.srcs.end(), id, [](std::int64_t v, const LeafPtr& l) { return v < l->row_base; });
   return *(it - 1);
@@ -70,8 +65,6 @@ std::shared_ptr<const RowPairs> pair_up(const RowsExpr& a, const RowsExpr& b) {
   out->total = static_cast<std::int64_t>(a.ids->size());
   return out;
 }
-
-}  // namespace
 
 // ---- identity ------------------------------------------------------------------------
 
@@ -174,6 +167,7 @@ ExprPtr Engine::transposed(const ExprPtr& e) {
       std::swap(n->strides[0], n->strides[1]);
       if (n->tensor.defined()) n->tensor = n->tensor.t();
       n->twin.reset();
+      n->content.reset();  // its rows are the other one's columns
       n->row_base = next_row_;
       next_row_ += n->rows;
       l->twin = n;
@@ -395,8 +389,9 @@ void Engine::sweep() {
     ++it;
   }
   std::vector<EntryPtr> dead;
+  // Results from the persistent history may lack one operand here: that is what makes them worth having.
   auto reachable = [&](const ExprPtr& e) { return std::ranges::any_of(e->leaves(), [&](auto& l) { return live.contains(l->id); }); };
-  for (auto& e : lru_) if (!reachable(e->request.a) || !reachable(e->request.b)) dead.push_back(e);
+  for (auto& e : lru_) if (const bool a = reachable(e->request.a), b = reachable(e->request.b); e->stored ? !a && !b : !a || !b) dead.push_back(e);
   for (auto& e : dead) erase(e);
 }
 
@@ -509,8 +504,8 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
   };
   std::vector<EntryPtr> pool;
   for (auto& e : lru_) {
-    if (!e->pairs || e->result.size(0) != r.a->cols || e->result.size(1) != r.b->cols || e->result.scalar_type() != r.a->dtype ||
-        e->result.device() != r.a->device) continue;
+    if (!e->pairs || e->request.a->cols != r.a->cols || e->request.b->cols != r.b->cols || e->request.a->dtype != r.a->dtype ||
+        e->request.a->device != r.a->device) continue;
     if (!std::ranges::any_of(e->pairs->parts, [&](auto& kv) { return rest.contains(kv.first); })) continue;
     if (shifted ? !e->center : static_cast<bool>(e->center)) continue;
     // With A = B both sides must have been moved by the same mean; stored cross products may use two.
@@ -526,7 +521,7 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
     std::int64_t best = rows_left; EntryPtr pick; int sign = 1;
     for (auto& e : pool)
       for (int s : {1, -1}) if (auto n = left_over(*e->pairs, s); n < best) { best = n; pick = e; sign = s; }
-    if (!pick || static_cast<double>(rows_left - best) * 2 * p * q * c.mm_per_flop < add) break;
+    if (!pick || static_cast<double>(rows_left - best) * 2 * p * q * c.mm_per_flop < add + fetch_cost(pick)) break;
     for (auto& [id, part] : pick->pairs->parts) {
       auto& v = rest[id];
       if (v.empty()) { v.assign(part.n.size(), 0); who[id] = {part.x, part.y}; }
@@ -540,6 +535,7 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
   // Rows to add can be read from their sources or, if every one of them is in the operands, from there.
   // Rows to take away only exist in their sources.
   std::int64_t plus = 0, minus = 0;
+  double far = 0;  // values to read from the persistent history
   bool available = true, plus_alive = true, plus_in_operands = true;
   for (auto& [id, v] : rest) {
     auto t = target->parts.find(id);
@@ -551,6 +547,7 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
     }
     plus += pos;
     minus += neg;
+    if (who[id].first->ghost) far += static_cast<double>(pos + neg) * (same ? p : p + q);
     plus_alive &= alive || !pos;
     available &= alive || !neg;
   }
@@ -560,6 +557,8 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
   for (double n : {static_cast<double>(plus), static_cast<double>(minus)})
     if (n > 0) cost += mm_cost(c, p, n, q) + axpy_cost(c, n, same ? p : p + q, 1) + (2 + (blocked ? n / kBlock : 0)) * add;
   if (affine) cost += axpy_cost(c, m, same ? p : p + q, 1);
+  for (auto& w : use) cost += fetch_cost(w.entry);
+  if (far > 0) cost += far * at::elementSize(r.a->dtype) * (io_.read + (k.cuda ? io_.transfer : 0)) + io_.open;
   if (!available || cost > (1 - cfg_.min_gain) * plan.native_s) {
     ++stats_.unprofitable;
     plan.rejected.push_back(available ? std::format("blocks: predicted {:.3g} ms against {:.3g} ms native", cost * 1e3, plan.native_s * 1e3)
@@ -568,6 +567,7 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
   }
   plan.plan_s = std::chrono::duration<double>(Clock::now() - t0).count();
 
+  for (auto& w : use) if (!fetch(w.entry)) { plan.rejected.push_back("blocks: stored data is gone or damaged"); return native(); }
   if (use.size() == 1 && use[0].w == 1 && !plus && !minus && !affine) {
     plan.kind = "exact";
     plan.predicted_s = cost;
@@ -608,7 +608,11 @@ std::optional<at::Tensor> Engine::run_gram(const Request& r, const RowsExpr& ra,
       sx.emplace(lx->row_base, lx); sy.emplace(ly->row_base, ly);
       pairs->parts[id] = {lx, ly, std::move(n)};
       pairs->total += static_cast<std::int64_t>(pos.size());
-      if (from_source) { gx.push_back(take_rows(lx->get(), pos)); if (!mirror) gy.push_back(take_rows(ly->get(), pos)); }
+      if (from_source) { 
+        gx.push_back(rows_of(*lx, pos));
+        if (!mirror) gy.push_back(rows_of(*ly, pos));
+        if (!gx.back().defined() || (!mirror && !gy.back().defined())) { plan.rejected.push_back("blocks: stored rows are gone or damaged"); return native(); }
+      }
     }
     at::Tensor x, y;
     if (from_source) {
@@ -727,7 +731,9 @@ std::optional<at::Tensor> Engine::run_covered(const Request& r, const std::strin
   const double n = static_cast<double>(r.b->rows), p = static_cast<double>(r.b->cols);
   double cost = 2 * axpy_cost(c, static_cast<double>(m), p, 1);
   if (!fresh.empty()) cost += mm_cost(c, static_cast<double>(fresh.size()), n, p) + axpy_cost(c, static_cast<double>(fresh.size()), n, 1);
+  cost += fetch_cost(best);
   if (cost > (1 - cfg_.min_gain) * plan.native_s) { ++stats_.unprofitable; plan.rejected.push_back("rows: not predicted to be faster"); return std::nullopt; }
+  if (!fetch(best)) { plan.rejected.push_back("rows: stored data is gone or damaged"); return std::nullopt; }
   at::Tensor out;
   if (fresh.empty()) {
     out = take_rows(best->result, from);
@@ -791,11 +797,13 @@ std::optional<at::Tensor> Engine::auto_matmul(const at::Tensor& a, const at::Ten
   if (r.trans_a && r.a->signature() == r.b->signature()) r.b = r.a;
   const bool keep = admit(r);
   const std::string left_key = left_signature(r), key = left_key + "@" + r.b->signature();
+  const double m_left = static_cast<double>(r.a->rows), n_left = static_cast<double>(r.a->cols);
 
   std::optional<at::Tensor> out;
   auto* rows = std::get_if<RowsExpr>(&r.a->node);
+  recall(r, plan.native_s);
   EntryPtr found = find(key);
-  if (found && axpy_cost(cost_for(r), static_cast<double>(found->result.size(0)), static_cast<double>(found->result.size(1)), 1) < plan.native_s) {
+  if (found && axpy_cost(cost_for(r), r.trans_a ? n_left : m_left, static_cast<double>(r.b->cols), 1) + fetch_cost(found) < plan.native_s && fetch(found)) {
     out = found->result.clone();
     plan.kind = "exact";
     plan.steps.push_back(std::format("stored result {}", found->id));
@@ -804,7 +812,7 @@ std::optional<at::Tensor> Engine::auto_matmul(const at::Tensor& a, const at::Ten
     auto ra = as_rows(r.a), rb = r.a == r.b ? ra : as_rows(r.b);
     if (ra && rb) {
       out = run_gram(r, *ra, *rb, key, keep, plan);
-      if (!out) { ++stats_.declined; stats_.flops_done += 2 * m * n * q; last_ = std::move(plan); return std::nullopt; }
+      if (!out) { remember(plan); ++stats_.declined; stats_.flops_done += 2 * m * n * q; last_ = std::move(plan); return std::nullopt; }
     }
   } else if (!out) {
     out = run_covered(r, key, keep, plan);
@@ -828,13 +836,14 @@ std::optional<at::Tensor> Engine::auto_matmul(const at::Tensor& a, const at::Ten
   }
   if (!out) {
     stats_.flops_done += 2 * m * n * q;
-    if (!keep) { ++stats_.declined; last_ = std::move(plan); return std::nullopt; }
+    if (!keep) { remember(plan); ++stats_.declined; last_ = std::move(plan); return std::nullopt; }
     out = at::mm(r.trans_a ? r.av.t() : r.av, r.bv);
     if (auto e = put(r, key, out->clone(), -1.0); e && !e->lazy.defined() && e->abs_error < 0) {
       e->direct = true;
       e->lazy = at::stack({at::norm(r.av), at::norm(r.bv), at::norm(*out)});
     }
   }
+  if (store_ && !fresh_.empty()) remember(plan);
   if (plan.plan_s == 0) plan.plan_s = std::chrono::duration<double>(Clock::now() - t0).count();
   if (plan.kind == "native") ++stats_.native;
   else {

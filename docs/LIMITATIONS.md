@@ -1,5 +1,16 @@
 # Limitations
 
+## EXP-04A persistent history
+
+- **Slower than plain PyTorch in most cases tested,** including every GPU workload. With nothing to reuse it cost 49% on the CPU.
+- **The store holds your data unencrypted,** source rows included. `store_rows=False` leaves rows out, but then removed rows
+  cannot be subtracted, and low-rank factors are not kept either.
+- **Digests detect damage, not tampering.** Do not point `store` at a directory others can write to.
+- **Any changed bit is a different row.** Re-normalised or re-exported data matches nothing.
+- **Relations between tensors must still be seen in the new process.** A merged weight file, for example, is opaque.
+- **Writes are not forced to disk,** and concurrent writers can briefly exceed the budget.
+- **Not verified on Linux** until CI runs. Big-endian machines will reject the files.
+
 ## EXP-03 automatic discovery
 
 - **Only matrix products are avoided.** Forming operands, solves and eigendecompositions still run in full.

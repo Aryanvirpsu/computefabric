@@ -80,3 +80,20 @@ after eight unused copies in a row.
 
 Results are always private copies. Neither mode is safe against another thread writing during a product, and `shared` cannot see
 a `.data` or DLPack alias made before the session, or writes by C++ extensions that bypass the counter.
+
+## Persistent history (EXP-04A)
+
+`auto(store=DIR)` keeps results between processes. Without `store`, nothing here runs.
+
+| File | Role |
+|---|---|
+| `native/sha256.cpp` | SHA-256, using the CPU's instructions for it when present |
+| `native/store.cpp` | The directory: checked, write-once files; budget, eviction, deletion |
+| `native/history.cpp` | Before a request, turns matching records into registry entries. Afterwards, writes results worth keeping |
+
+- Rows are identified by the hash of their bytes. Hashing happens only if it costs under half the product, and stops after 8 lookups
+  in a row that find nothing.
+- A recalled entry has no data until the planner picks it. Its reading time is part of its price.
+- Rows missing from this process are stand-ins ("ghosts") that can be read from the store when they must be subtracted.
+- A result is written if getting it again would take longer than writing it.
+- Calibration is kept in the store as JSON, one file per machine and setting.

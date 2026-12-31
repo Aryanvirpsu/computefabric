@@ -4,9 +4,17 @@
 #include "engine.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace cf {
+
+using Clock = std::chrono::steady_clock;
+struct Timer {  // adds its lifetime to a counter
+  double& total;
+  Clock::time_point t0 = Clock::now();
+  ~Timer() { total += std::chrono::duration<double>(Clock::now() - t0).count(); }
+};
 
 inline double unit_roundoff(at::ScalarType t) { return t == at::kDouble ? 0x1p-53 : 0x1p-24; }
 
@@ -49,5 +57,11 @@ inline double gram_error(Rounding k, double size, double nx, double ny, double n
 ExprPtr leaf_expr(const LeafPtr& l, const at::Device& d);
 LeafPtr make_leaf(LeafId id, const at::Tensor& t, bool owned);
 std::string left_signature(const Request& r);
+bool usable(const at::Tensor& t);
+const LeafPtr& source_of(const RowsExpr& r, std::int64_t id);
+at::Tensor take_rows(const at::Tensor& t, const std::vector<std::int64_t>& pos);
+std::shared_ptr<const RowPairs> pair_up(const RowsExpr& a, const RowsExpr& b);
+// Some rows of a source, read from the persistent history if that is where they are. Undefined if they are gone.
+inline at::Tensor rows_of(const Leaf& l, const std::vector<std::int64_t>& pos) { return l.ghost ? l.fetch(&pos) : take_rows(l.get(), pos); }
 
 }  // namespace cf

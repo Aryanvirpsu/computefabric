@@ -31,3 +31,13 @@
 18. **Freeze before the held-out suite, and keep its first result,** although it missed the target.
 19. **scikit-learn as the outside workload.** It runs unmodified on PyTorch tensors and is not ours.
 20. **Recommend PIVOT after EXP-03.** Reasons are in its report.
+
+## EXP-04A
+
+21. **Identify data by content, row by row.** Whole-file hashes miss every partial change.
+22. **SHA-256, not a faster weak hash.** With the CPU's instructions and 8 threads it was not the bottleneck.
+23. **One file per result, no database, no locks.** Write once, rename into place, check on reading.
+24. **No pickle, no code in records.**
+25. **Feed stored results to the existing planner** instead of writing a second one.
+26. **No network code.** Its break-even speed was calculated instead.
+27. **Recommend STOP after EXP-04A.** Reasons are in its report.

@@ -1,5 +1,16 @@
 # Experiments
 
+## EXP-04A Persistent and transferable computation — STOP
+
+[Report](../reports/exp04a/REPORT.md). Raw data: `reports/exp04a/*.json`.
+
+Failed or negative results, kept on purpose:
+- The three-program demonstration skipped 78% of the arithmetic and saved no time.
+- All GPU workloads were 48-68% slower than plain PyTorch. The control with nothing to reuse was 49% slower on the CPU.
+- Caching fixed blocks of rows, meant as the strongest baseline, was the slowest method everywhere.
+- A first run with 9,216 features was discarded because Windows was swapping. A later one ran on battery and was replaced.
+- Random programs found a wrong-row bug that hand-written tests missed.
+
 ## EXP-03 Automatic computational discovery — PIVOT
 
 [Report](../reports/exp03/REPORT.md). Raw data: `reports/exp03/*.json`.

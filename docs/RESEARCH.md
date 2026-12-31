@@ -67,3 +67,12 @@ those only the papers count. **None of these systems was run**, so there is no s
   covers appends, removals, windows, folds and recentring, weighted and low-rank synthesis from several results, and a rounding
   check before the answer is used. That is an integration, and absence from what we read is weak evidence.
 - LIMA and SystemDS are **ahead** on columns: our engine misses column subsets and appended columns, which they handle.
+
+## EXP-04A update
+
+Persistent and cross-process reuse was compared with build caches, DVC, joblib, Nix, IncPy, Incoop, Data Canopy, F-IVM, HELIX, the
+Collaborative Optimizer, HADAD, LIMA and MEMPHIS in [section 7 of the report](../reports/exp04a/REPORT.md#7-what-already-exists).
+
+- Persistent partial reuse is **not new**: Incoop (2011) and Data Canopy (2017) have it for chunks of data.
+- LIMA and its authors' 2026 follow-up name reuse across processes as an extension still to be made. We built a version of it for matrix products.
+  It works and rarely pays.

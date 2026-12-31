@@ -57,6 +57,22 @@ PYBIND11_MODULE(_core, m) {
         e.note_affine(o, a, scale.value_or(at::Tensor()), shift.value_or(at::Tensor())); })
       .def("note_select", [](Engine& e, const at::Tensor& o, std::shared_ptr<Expr> a, const at::Tensor& i) { e.note_select(o, a, i); })
       .def("note_cat", [](Engine& e, const at::Tensor& o, const std::vector<std::shared_ptr<Expr>>& in) { e.note_cat(o, {in.begin(), in.end()}); })
+      .def("note_moved", [](Engine& e, const at::Tensor& o, std::shared_ptr<Expr> a) { e.note_moved(o, a); })
+      .def("attach", [](Engine& e, const std::string& dir, std::size_t budget, bool keep_rows, const std::string& made_on, const py::dict& io) {
+        IoCost c;
+        c.hash = io["hash"].cast<double>(); c.read = io["read"].cast<double>(); c.write = io["write"].cast<double>(); c.transfer = io["transfer"].cast<double>(); c.open = io["open"].cast<double>();
+        e.attach(dir, budget, keep_rows, made_on, c); })
+      .def("forget", &Engine::forget)
+      .def("clear_store", [](Engine& e) { e.clear(); if (e.store()) e.store()->clear(); })
+      .def_property_readonly("store_stats", [](const Engine& e) {
+        py::dict d;
+        if (auto* s = e.store()) {
+          auto& x = s->stats();
+          d["reads"] = x.reads; d["writes"] = x.writes; d["damaged"] = x.damaged; d["store_evicted"] = x.evicted;
+          d["read_bytes"] = x.read_bytes; d["written_bytes"] = x.written_bytes; d["read_s"] = x.read_s; d["write_s"] = x.write_s; d["scan_s"] = x.scan_s;
+          d["disk_bytes"] = s->used_bytes(); d["disk_results"] = s->results().size();
+        }
+        return d; })
       .def("clear", &Engine::clear)
       .def_property_readonly("last_plan", &Engine::last_plan, py::return_value_policy::copy)
       .def_property_readonly("stored_bytes", &Engine::stored_bytes)
@@ -71,5 +87,12 @@ PYBIND11_MODULE(_core, m) {
                         py::arg("index_transfers") = s.index_transfers, py::arg("snapshots") = s.snapshots,
                         py::arg("snapshot_bytes") = s.snapshot_bytes, py::arg("verified_bytes") = s.verified_bytes,
                         py::arg("flops_native") = s.flops_native, py::arg("flops_done") = s.flops_done,
-                        py::arg("discovery_s") = s.discovery_s); });
+                        py::arg("discovery_s") = s.discovery_s, py::arg("recalled") = s.recalled, py::arg("fetched") = s.fetched,
+                        py::arg("remembered") = s.remembered, py::arg("not_kept") = s.not_kept, py::arg("hashed_bytes") = s.hashed_bytes,
+                        py::arg("hash_s") = s.hash_s, py::arg("recall_s") = s.recall_s, py::arg("remember_s") = s.remember_s); });
+
+  // Content ids for baselines and tests; the engine does not need Python for them.
+  m.def("content_id", [](const at::Tensor& t) { return py::bytes(bytes_id(t.detach().to(at::kCPU).contiguous()).hex()); });
+  m.def("sha256", [](const std::string& s, bool allow_fast) { auto d = sha256(s.data(), s.size(), allow_fast);
+    return py::bytes(reinterpret_cast<const char*>(d.data()), d.size()); }, py::arg("data"), py::arg("allow_fast") = true);
 }

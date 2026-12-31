@@ -1,0 +1,330 @@
+{
+ "experiment": "jobs_cpu_narrow",
+ "environment": {
+  "timestamp_utc": "2026-12-24T08:21:16+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 5.9,
+  "on_ac_power": true,
+  "battery_percent": 100,
+  "background_cpu_percent": 18.0,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cu132",
+  "torch_threads": 8,
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU, 610.88, P8, 180 MHz, 11.38 W, 50",
+  "git_commit": "4b95a08df6dcc91872a74c5a8527a471a1dd575c",
+  "git_dirty": true,
+  "seed": 20261223,
+  "calibration_s": 3.0957616000087,
+  "cold": false,
+  "device": "cpu",
+  "battery_percent_end": 100,
+  "process_peak_rss_mb": 4303.65234375
+ },
+ "curate": {
+  "summary": {
+   "native": {
+    "first_s": 0.21743790002074093,
+    "later_s": 0.6837148000195157,
+    "total_s": 0.9011527000402566,
+    "wall_s": null,
+    "worst_error": 0.00010406351040621176,
+    "disk_mb": 0.0
+   },
+   "exact": {
+    "first_s": 0.2449657999968622,
+    "later_s": 0.7042277999862563,
+    "total_s": 0.9491935999831185,
+    "wall_s": null,
+    "worst_error": 0.00010406351040621176,
+    "disk_mb": 85.30432
+   },
+   "chunks": {
+    "first_s": 0.3987757000140846,
+    "later_s": 1.1867141000402626,
+    "total_s": 1.5854898000543471,
+    "wall_s": null,
+    "worst_error": 0.00029262549082209924,
+    "disk_mb": 764.416512
+   },
+   "hand": {
+    "first_s": 0.25830849999329075,
+    "later_s": 0.32987120002508163,
+    "total_s": 0.5881797000183724,
+    "wall_s": null,
+    "worst_error": 0.00016395802314075544,
+    "disk_mb": 21.326314
+   },
+   "auto": {
+    "first_s": 0.3936223000055179,
+    "later_s": 0.5947424000187311,
+    "total_s": 0.988364700024249,
+    "wall_s": null,
+    "worst_error": 0.0001647983918951117,
+    "disk_mb": 104.32736
+   }
+  },
+  "runs": {
+   "native": [
+    {
+     "jobs": [
+      {
+       "seconds": 0.21743790002074093,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.21957060002023354,
+       "error": 8.784630236479183e-05,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.2249137999897357,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.23923040000954643,
+       "error": 0.00010406351040621176,
+       "stats": {},
+       "wall": null
+      }
+     ],
+     "disk_bytes": 0
+    }
+   ],
+   "exact": [
+    {
+     "jobs": [
+      {
+       "seconds": 0.2449657999968622,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.23870369998621754,
+       "error": 8.784630236479183e-05,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.2359678999928292,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.22955620000720955,
+       "error": 0.00010406351040621176,
+       "stats": {},
+       "wall": null
+      }
+     ],
+     "disk_bytes": 85304320
+    }
+   ],
+   "chunks": [
+    {
+     "jobs": [
+      {
+       "seconds": 0.3987757000140846,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.3884777000057511,
+       "error": 9.397749649538232e-05,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.40293100001872517,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.3953054000157863,
+       "error": 0.00029262549082209924,
+       "stats": {},
+       "wall": null
+      }
+     ],
+     "disk_bytes": 764416512
+    }
+   ],
+   "hand": [
+    {
+     "jobs": [
+      {
+       "seconds": 0.25830849999329075,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.10169460001634434,
+       "error": 0.00013264461232328633,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.13092049999977462,
+       "error": null,
+       "stats": {},
+       "wall": null
+      },
+      {
+       "seconds": 0.09725610000896268,
+       "error": 0.00016395802314075544,
+       "stats": {},
+       "wall": null
+      }
+     ],
+     "disk_bytes": 21326314
+    }
+   ],
+   "auto": [
+    {
+     "jobs": [
+      {
+       "seconds": 0.3936223000055179,
+       "error": null,
+       "stats": {
+        "requests": 2,
+        "native": 2,
+        "readbacks": 2,
+        "snapshots": 2,
+        "snapshot_bytes": 83165160,
+        "verified_bytes": 83165160,
+        "flops_native": 95806264320.0,
+        "flops_done": 95806264320.0,
+        "discovery_s": 0.014378099999999998,
+        "remembered": 1,
+        "not_kept": 1,
+        "hashed_bytes": 82805760,
+        "hash_s": 0.0065551,
+        "remember_s": 0.0986905,
+        "stored_bytes": 21325824,
+        "stored_results": 2,
+        "writes": 2,
+        "written_bytes": 104327360,
+        "write_s": 0.0867401,
+        "scan_s": 0.0002521,
+        "disk_bytes": 104327360,
+        "disk_results": 1
+       },
+       "wall": null
+      },
+      {
+       "seconds": 0.21837020001839846,
+       "error": 0.00013343441193663848,
+       "stats": {
+        "requests": 2,
+        "native": 1,
+        "rows": 1,
+        "readbacks": 2,
+        "snapshots": 2,
+        "snapshot_bytes": 83165160,
+        "verified_bytes": 83165160,
+        "flops_native": 92660705280.0,
+        "flops_done": 3532400640.0,
+        "discovery_s": 0.018182900000000005,
+        "recalled": 1,
+        "fetched": 1,
+        "not_kept": 3,
+        "hashed_bytes": 82805760,
+        "hash_s": 0.0061899,
+        "recall_s": 0.009553,
+        "remember_s": 0.0003886,
+        "stored_bytes": 63793152,
+        "stored_results": 4,
+        "reads": 1,
+        "read_bytes": 21233664,
+        "read_s": 0.0093454,
+        "scan_s": 0.0020315,
+        "disk_bytes": 104327360,
+        "disk_results": 1
+       },
+       "wall": null
+      },
+      {
+       "seconds": 0.1955073999997694,
+       "error": null,
+       "stats": {
+        "requests": 2,
+        "native": 1,
+        "rows": 1,
+        "readbacks": 2,
+        "snapshots": 2,
+        "snapshot_bytes": 83165160,
+        "verified_bytes": 83165160,
+        "flops_native": 92916615168.0,
+        "flops_done": 3278702592.0,
+        "discovery_s": 0.016123199999999997,
+        "recalled": 1,
+        "fetched": 1,
+        "not_kept": 3,
+        "hashed_bytes": 82805760,
+        "hash_s": 0.0063605,
+        "recall_s": 0.0095565,
+        "remember_s": 0.0003263,
+        "stored_bytes": 63793152,
+        "stored_results": 4,
+        "reads": 1,
+        "read_bytes": 21233664,
+        "read_s": 0.0106291,
+        "scan_s": 0.0036314,
+        "disk_bytes": 104327360,
+        "disk_results": 1
+       },
+       "wall": null
+      },
+      {
+       "seconds": 0.18086480000056326,
+       "error": 0.0001647983918951117,
+       "stats": {
+        "requests": 2,
+        "native": 1,
+        "rows": 1,
+        "readbacks": 2,
+        "snapshots": 2,
+        "snapshot_bytes": 83165160,
+        "verified_bytes": 83165160,
+        "flops_native": 92746008576.0,
+        "flops_done": 3447834624.0,
+        "discovery_s": 0.016279300000000007,
+        "recalled": 1,
+        "fetched": 1,
+        "not_kept": 3,
+        "hashed_bytes": 82805760,
+        "hash_s": 0.0071441,
+        "recall_s": 0.0102732,
+        "remember_s": 0.0003585,
+        "stored_bytes": 63793152,
+        "stored_results": 4,
+        "reads": 1,
+        "read_bytes": 21233664,
+        "read_s": 0.009526,
+        "scan_s": 0.0024117,
+        "disk_bytes": 104327360,
+        "disk_results": 1
+       },
+       "wall": null
+      }
+     ],
+     "disk_bytes": 104327360
+    }
+   ]
+  }
+ }
+}

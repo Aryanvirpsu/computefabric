@@ -13,7 +13,6 @@
 namespace cf {
 namespace {
 
-using Clock = std::chrono::steady_clock;
 double since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
 
 std::string coeff_text(double c) { return std::format("{:x}", std::bit_cast<std::uint64_t>(c)); }
@@ -53,6 +52,7 @@ at::Tensor apply_left(const at::Tensor& a, const at::Tensor& b, bool trans_a) { 
 bool counted(const at::Tensor& t) { return !t.is_inference() && t.storage().unsafeGetStorageImpl()->resizable(); }
 
 bool Leaf::intact() const {
+  if (ghost) return static_cast<bool>(fetch);
   if (owned) return true;
   if (revoked) return false;
   if (tensor.defined()) return tensor.unsafeGetTensorImpl()->version_counter().current_version() == version && counted(tensor);
@@ -62,6 +62,7 @@ bool Leaf::intact() const {
 
 at::Tensor Leaf::get() const {
   if (!intact()) return {};
+  if (ghost) return tensor.defined() ? tensor : fetch(nullptr);
   if (tensor.defined()) return tensor;
   c10::Storage s(storage.lock());
   at::Tensor t = at::empty({0}, at::TensorOptions(dtype).device(s.device()));
@@ -128,6 +129,7 @@ std::string Expr::signature() const {
 }
 
 bool Entry::intact() const {
+  if (!result.defined()) return stored != nullptr;
   if (!result.storage().unsafeGetStorageImpl()->resizable()) return false;  // exported to NumPy
   return result.unsafeGetTensorImpl()->version_counter().current_version() == version;
 }
@@ -271,9 +273,10 @@ double Engine::synthesis_cost(const Request& r, const Synthesis& s) const {
   for (auto& f : s.fresh) if (!f.second->intact()) return std::numeric_limits<double>::infinity();
   for (auto& l : s.low_rank) if (!l.u->intact() || !l.v->intact()) return std::numeric_limits<double>::infinity();
   t += s.sources.size() * axpy_cost(c, m, p, 1);
+  for (auto& x : s.sources) t += fetch_cost(x.entry);
   for (auto& f : s.fresh) { (void)f; t += mm_cost(c, m, n, p) + axpy_cost(c, m, p, 1); }
   for (auto& l : s.low_rank) {
-    const double k = l.u->tensor.size(1);
+    const double k = static_cast<double>(l.u->cols);
     t += mm_cost(c, m, n, k) + mm_cost(c, m, k, p);
   }
   return t;
@@ -303,7 +306,7 @@ void Engine::erase(const EntryPtr& e) {
   std::erase_if(inner_, [&](auto& kv) { return kv.first.first == e->id || kv.first.second == e->id; });
 }
 
-void Engine::clear() { lru_.clear(); by_key_.clear(); inner_.clear(); leaves_.clear(); seen_.clear(); slots_.clear(); lefts_.clear(); credit_ = 16; bytes_ = 0; }
+void Engine::clear() { lru_.clear(); by_key_.clear(); inner_.clear(); leaves_.clear(); seen_.clear(); slots_.clear(); lefts_.clear(); recalled_.clear(); centers_.clear(); fresh_.clear(); credit_ = 16; bytes_ = 0; }
 
 EntryPtr Engine::put(const Request& r, const std::string& key, const at::Tensor& t, double abs_error) {
   const std::size_t bytes = t.nbytes();
@@ -316,6 +319,7 @@ EntryPtr Engine::put(const Request& r, const std::string& key, const at::Tensor&
   lru_.push_front(e);
   by_key_[key] = lru_.begin();
   bytes_ += bytes;
+  if (store_) fresh_.push_back(e);
   return e;
 }
 
@@ -479,6 +483,9 @@ void Engine::warm_norms(const std::vector<LeafPtr>& ls) const {
 
 std::optional<std::pair<at::Tensor, double>> Engine::run_synthesis(const Request& r, const Synthesis& s,
                                                                     const std::string& left_key, Plan& plan) {
+  for (auto& x : s.sources) if (!fetch(x.entry)) { plan.rejected.push_back("synthesis: stored data is gone or damaged"); return std::nullopt; }
+  for (auto& t : s.low_rank)
+    for (auto& l : {t.u, t.v}) if (l->pin(); !l->tensor.defined()) { plan.rejected.push_back("synthesis: a stored factor is gone or damaged"); return std::nullopt; }
   std::vector<LeafPtr> used;
   if (!r.av.defined()) used = r.a->leaves();
   for (auto& f : s.fresh) used.push_back(f.second);

@@ -15,9 +15,20 @@ The contract:
     memory exposed through .data or DLPack inside the session, is compared with a private copy on every use.
     A .data or DLPack alias made before the session, or by code calling PyTorch from C++, is not detected
   - ownership="isolated": every tracked tensor is compared with a private copy on every use
+  - store=DIR keeps results on disk and uses results other processes left there (EXP-04A). Operands are matched by
+    SHA-256 of their rows. The directory belongs to one user: files are checked for damage, not for malice, and hold
+    the source rows as well as the results, unencrypted. Use forget(tensor) or clear_store() to delete them
   - neither mode protects against another thread writing while a product is running
 """
 from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import platform
+import tempfile
+from pathlib import Path
 
 import torch
 from torch import Tensor
@@ -28,6 +39,9 @@ from .calibrate import calibrate, check_overhead
 
 _COSTS: dict[str, dict] = {}  # measured once per process
 _PLAIN = (Tensor, torch.nn.Parameter)
+# Seconds per byte (and per file) to hash, to read and check, to write, and to copy to or from a GPU. Measured on the machine of the
+# EXP-04A report; pass io={...} to correct them.
+_IO = {"hash": 5e-11, "read": 2e-10, "write": 1e-9, "transfer": 1.5e-10, "open": 1e-3}
 _SMALL = 1024  # tensors with fewer elements are not worth describing
 
 
@@ -40,6 +54,34 @@ def _cost(device: str, dtype: torch.dtype) -> dict:
             c["check"] = check_overhead(Fabric(costs={key: {**c, "mm_per_flop": 1e-6}}), device, dtype)
         _COSTS[key] = c
     return _COSTS[key]
+
+
+def _machine() -> str:
+    gpu = f"; {torch.cuda.get_device_name()}" if torch.cuda.is_available() else ""
+    return f"torch {torch.__version__}; {platform.machine()} {platform.processor()}; {torch.get_num_threads()} threads{gpu}"
+
+
+def _stored_cost(folder: Path, device: str, dtype: torch.dtype) -> dict:
+    """Calibration takes seconds, which a short process never earns back, so a store keeps it per machine."""
+    key = f"{device}:{str(dtype)[6:]}"
+    path = folder / f"costs-{hashlib.sha256(f'{_machine()}|{key}'.encode()).hexdigest()[:16]}.json"
+    if key not in _COSTS:
+        try:
+            c = json.loads(path.read_text())
+            if isinstance(c, dict) and c and all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in c.values()) and "mm_per_flop" in c:
+                _COSTS[key] = c
+        except (OSError, ValueError):
+            pass
+    c = _cost(device, dtype)
+    if not path.exists():
+        fd, tmp = tempfile.mkstemp(dir=folder, suffix=".tmp")
+        with os.fdopen(fd, "w") as f:
+            json.dump(c, f)
+        try:
+            os.replace(tmp, path)
+        except OSError:  # another process holds it open (Windows)
+            os.unlink(tmp)
+    return c
 
 
 def _matrix(x) -> bool:
@@ -59,7 +101,8 @@ class Session(TorchFunctionMode):
     """See the module documentation. Re-entering a session keeps its history."""
 
     def __init__(self, *, ownership: str = "shared", tolerance: float = 1e-5, max_slowdown: float = 0.10, min_gain: float = 0.05,
-                 budget_bytes: int = 2 << 30, max_candidates: int = 8, min_work: float = 2e-5, costs: dict[str, dict] | None = None):
+                 budget_bytes: int = 2 << 30, max_candidates: int = 8, min_work: float = 2e-5, costs: dict[str, dict] | None = None,
+                 store: str | os.PathLike | None = None, store_bytes: int = 4 << 30, store_rows: bool = True, io: dict | None = None):
         super().__init__()
         if ownership not in ("shared", "isolated"):
             raise ValueError("ownership must be 'shared' or 'isolated'")
@@ -69,6 +112,9 @@ class Session(TorchFunctionMode):
         for key, c in (costs or {}).items():
             self._engine.set_cost(key, c)
             self._ready.add(key)
+        self._stored = Path(store) if store is not None else None
+        if self._stored:
+            self._engine.attach(os.fspath(store), store_bytes, store_rows, _machine(), _IO | (io or {}))
 
     def __torch_function__(self, func, types, args=(), kwargs=None):
         h = _HANDLERS.get(func)
@@ -86,12 +132,20 @@ class Session(TorchFunctionMode):
         if key not in self._ready:
             if a.device.type not in ("cpu", "cuda"):
                 return None
-            self._engine.set_cost(key, _cost(a.device.type, a.dtype))
+            self._engine.set_cost(key, _stored_cost(self._stored, a.device.type, a.dtype) if self._stored else _cost(a.device.type, a.dtype))
             self._ready.add(key)
         return self._engine.auto_matmul(a, b)
 
     def clear(self) -> None:
+        """Forget everything in memory. The store is untouched."""
         self._engine.clear()
+
+    def forget(self, data: Tensor) -> int:
+        """Delete every stored file derived from any row of `data`, or from `data` as a whole. Returns the number deleted."""
+        return self._engine.forget(data)
+
+    def clear_store(self) -> None:
+        self._engine.clear_store()
 
     @property
     def last_plan(self):
@@ -99,7 +153,8 @@ class Session(TorchFunctionMode):
 
     @property
     def stats(self) -> dict:
-        return {**self._engine.stats, "stored_bytes": self._engine.stored_bytes, "stored_results": self._engine.stored_count}
+        return {**self._engine.stats, "stored_bytes": self._engine.stored_bytes, "stored_results": self._engine.stored_count,
+                **self._engine.store_stats}
 
 
 def auto(**options) -> Session:
@@ -215,6 +270,8 @@ def _copy(s: Session, func, args, kw):
     out = func(*args, **kw)
     if e is not None and out is not a and _tracked(out) and out.shape == a.shape and out.dtype == a.dtype and out.device == a.device:
         s._engine.note_copy(out, e)
+    elif s._stored and e is not None and _tracked(out) and out.dtype == a.dtype and out.device != a.device:
+        s._engine.note_moved(out, e)
     return out
 
 

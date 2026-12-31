@@ -6,11 +6,14 @@
 // The planner picks the cheapest admissible way to get C from tensors and stored results.
 #pragma once
 
+#include "store.hpp"
+
 #include <ATen/ATen.h>
 #include <c10/core/TensorImpl.h>
 
 #include <compare>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <map>
 #include <memory>
@@ -32,6 +35,14 @@ struct EngineError : std::runtime_error { using std::runtime_error::runtime_erro
 // ---- typed IR ---------------------------------------------------------------
 // Immutable. A Leaf is one tensor at one version; identity never needs its contents.
 
+// What a leaf contains, whichever process or device holds it. Filled on demand, because it costs a hash of every byte.
+struct Leaf;
+struct Content {
+  std::vector<Id> rows;
+  Id id;
+  mutable std::weak_ptr<const Leaf> origin;  // the CPU tensor this was moved from, cheaper to hash
+};
+
 // Declared leaves (Fabric.matrix) own a reference to their tensor. Observed leaves only watch the storage,
 // so observing a program does not keep its temporaries alive; get() is undefined once the data is gone.
 struct Leaf {
@@ -46,6 +57,9 @@ struct Leaf {
   c10::VariableVersion counter{c10::VariableVersion::DISABLED};
   WeakStorage storage{c10::intrusive_ptr<c10::StorageImpl>()};
   mutable std::shared_ptr<const Leaf> twin;  // the same data transposed
+  mutable std::shared_ptr<Content> content;
+  bool ghost = false;  // known only from the persistent history; data, if any, comes from fetch (all rows, or some)
+  std::function<at::Tensor(const std::vector<std::int64_t>*)> fetch;
   mutable bool revoked = false;  // an alias that bypasses the counter was handed out
 
   bool intact() const;
@@ -104,6 +118,10 @@ struct DeviceCost {
   double check = 0;  // fixed cost of planning plus the accuracy check, measured on the engine itself
 };
 
+struct IoCost {  // seconds per byte, and per file
+  double hash = 5e-11, read = 4e-10, write = 1e-9, transfer = 1.5e-10, open = 1e-3;
+};
+
 struct Config {
   double tolerance = 1e-5;       // largest accepted relative Frobenius error estimate
   double max_slowdown = 0.10;    // extra time allowed on a miss to leave a reusable base result behind
@@ -140,6 +158,7 @@ struct Entry {
   std::shared_ptr<const RowPairs> pairs = nullptr;
   std::shared_ptr<const Center> center = nullptr;  // set: result is (A - 1 a^T)^T (B - 1 b^T), not A^T B
   at::Tensor lazy = {};   // values from which abs_error is computed on first use, so storing never stalls a GPU
+  StoredPtr stored = nullptr;  // from the persistent history; result stays undefined until needed
   bool direct = false;    // came straight from a native product, so every row is as accurate as a native one
   bool intact() const;
 };
@@ -159,6 +178,9 @@ struct Stats {
   std::uint64_t snapshots = 0, snapshot_bytes = 0, verified_bytes = 0;
   double flops_native = 0, flops_done = 0;  // products requested through discovery, and those actually executed
   double discovery_s = 0;
+  // persistent history
+  std::uint64_t recalled = 0, fetched = 0, remembered = 0, not_kept = 0, hashed_bytes = 0;
+  double hash_s = 0, recall_s = 0, remember_s = 0;
 };
 
 class Engine {
@@ -187,6 +209,12 @@ class Engine {
   void touch(const at::Tensor& t);
   ExprPtr describe(const at::Tensor& t);  // what is known about a tensor's contents
   void distrust(const at::Tensor& t);     // a hidden alias exists: rely on copies from now on
+
+  // Persistent history (history.cpp).
+  void attach(const std::string& dir, std::size_t budget, bool keep_rows, std::string made_on, IoCost io);
+  void note_moved(const at::Tensor& out, const ExprPtr& in);
+  std::size_t forget(const at::Tensor& t);
+  Store* store() const { return store_.get(); }
 
   const Plan& last_plan() const { return last_; }
   const Stats& stats() const { return stats_; }
@@ -219,6 +247,15 @@ class Engine {
   std::optional<RowsExpr> as_rows(const ExprPtr& e);
   std::optional<at::Tensor> run_gram(const Request&, const RowsExpr&, const RowsExpr&, const std::string& key, bool keep, Plan&);
   std::optional<at::Tensor> run_covered(const Request&, const std::string& key, bool keep, Plan&);
+  const Content* content(const LeafPtr& l);
+  double hash_cost(const std::vector<LeafPtr>&) const;
+  std::optional<Operand> portable(const ExprPtr& e, bool as_matrix);
+  LeafPtr ghost(std::int64_t rows, std::int64_t cols, at::ScalarType dtype);
+  void recall(const Request&, double native_s);
+  bool fetch(const EntryPtr&);
+  double fetch_cost(const EntryPtr&) const;
+  void remember(const Plan&);
+  void keep_matrix(const LeafPtr& l);
   bool admit(const Request&);
   void hit() { credit_ = std::min(16, credit_ + 4); lefts_[left_now_] = 0; }
   void settle(const EntryPtr&);
@@ -267,6 +304,14 @@ class Engine {
   int credit_ = 16;
   std::uint64_t since_sweep_ = 0;
   std::int64_t next_row_ = 0;
+  std::unique_ptr<Store> store_;
+  bool keep_rows_ = true;
+  std::string made_on_;
+  IoCost io_;
+  int lookups_ = 8;  // hashing operands that match nothing on disk is wasted; stop after a few in a row
+  std::set<std::string> recalled_;  // operands already looked up in the store
+  std::vector<EntryPtr> fresh_;     // stored in memory during this request
+  std::map<std::pair<Id, Id>, std::shared_ptr<const Center>> centers_;
   Plan last_;
   mutable Stats stats_;
 };
