@@ -1,5 +1,14 @@
 # EXP-02: minimal computational synthesis runtime
 
+> **Correction (EXP-03, December 2026).** The claim below that no result fell outside the documented tolerance is wrong as a
+> general statement. If a low-rank factor belonging to an *older* stored result was changed in place, a later, unrelated request
+> could silently use the changed factor; a small test was off by 9,000. The tests and benchmarks here never did that, so their
+> numbers stand and are left as published. Fixed in EXP-03, with a regression test (`test_old_low_rank_factor_mutated`).
+> EXP-03 also found that the GPU error estimate can be too low on real, one-signed data; see its report.
+>
+> **Added at closure (31 December 2026).** "11 of 17 on CPU" leaves out two operations at n = 256 where hand-written reuse was 1.3x and
+> 2.0x faster than native and the engine was slower than native. Counting them, it is 11 of 19.
+
 **Recommendation: PIVOT.** The runtime works and met its end-to-end targets. But for its best LoRA case, writing the
 program one line differently and using an ordinary cache gives the same saving. Do not widen the engine (EXP-03 as planned)
 until it can do something a user could not get that cheaply.

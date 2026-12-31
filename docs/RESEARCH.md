@@ -1,5 +1,7 @@
 # Prior work, and what is left for us
 
+The EXP-03 update is at the end and supersedes the MEMPHIS and LIMA rows of this table.
+
 How far each source was read is stated, because it limits the claims. "Background" means general knowledge, not
 re-checked for EXP-01.
 
@@ -40,3 +42,56 @@ smaller, and makes the moat smaller too.
 
 EXP-02 found one exception: deriving a result when no piece of it was ever stored alone, for example one variant from
 another. That needs solving for weights, which the runtime does.
+
+## EXP-03 update
+
+Read this time: targeted sections (found by keyword, not cover to cover) of the LIMA, MEMPHIS, HADAD and LINVIEW papers;
+SystemDS's `LineageRewriteReuse.java` (rule list, the append rule and its matcher) and a skim of `LineageCache.java`; the
+Differential Dataflow README; PyTorch's `cse_pass.py`. No public LINVIEW or HADAD code turned up in a GitHub search, so for
+those only the papers count. **None of these systems was run**, so there is no speed comparison with them.
+
+| System | What it already does | What we did not find in it |
+|---|---|---|
+| LIMA / SystemDS | Automatic, at run time, without annotations. Appended rows and columns, column ranges, appended ones-columns. A compile-time rule turns cross-validation over a *list of folds* into sums of per-fold products | Removing rows (the rewrite file contains no subtraction), arbitrary row subsets, recentring, combining several results with weights. The append rule handles one appended row (`TODO: support for block of rows`). |
+| MEMPHIS | LIMA's reuse extended to GPU and Spark, with memory management and delayed caching. Compared against PyTorch and faster on its workloads | New partial-reuse rules. Its contribution is where and when to cache |
+| LINVIEW | Compiles a program into triggers that carry low-rank deltas through products, powers and inverses | Use without declaring what changes; choosing among several past results |
+| HADAD | Finds rewrites over stored views from a set of algebraic laws, cost-based, with completeness results for its fragment | Running inside an eager program; relations at the level of rows; rounding error |
+| Differential Dataflow | General additions and removals over collections, including iteration | Dense matrix kernels. Programs must be written in its operators |
+| PyTorch compiler | CSE and pattern rewrites within one captured graph | Reuse between calls; any of the algebra above |
+
+**Consequences for our claims**
+
+- Automatic runtime reuse of matrix products, including partial reuse, is **not new**. LIMA had it in 2021.
+- Subtracting removed rows is textbook downdating, and Differential Dataflow has the general form of it.
+- What we have not found elsewhere is the combination: unmodified eager PyTorch and library code, one row-multiset rule that
+  covers appends, removals, windows, folds and recentring, weighted and low-rank synthesis from several results, and a rounding
+  check before the answer is used. That is an integration, and absence from what we read is weak evidence.
+- LIMA and SystemDS are **ahead** on columns: our engine misses column subsets and appended columns, which they handle.
+
+## EXP-04A update
+
+Persistent and cross-process reuse was compared with build caches, DVC, joblib, Nix, IncPy, Incoop, Data Canopy, F-IVM, HELIX, the
+Collaborative Optimizer, HADAD, LIMA and MEMPHIS in [section 7 of the report](../reports/exp04a/REPORT.md#7-what-already-exists).
+
+- Persistent partial reuse is **not new**: Incoop (2011) and Data Canopy (2017) have it for chunks of data.
+- LIMA and its authors' 2026 follow-up name reuse across processes as an extension still to be made. We built a version of it for matrix products.
+  It works and rarely pays.
+
+## Closing reassessment: transferring knowledge instead of results
+
+A literature check only; nothing was built or run. It asked whether proofs, constraints or search experience are better things to reuse.
+"Checked" means the quoted figure was found in the paper itself; none was read in full.
+
+| Work | Finding | Read |
+|---|---|---|
+| [IBM, incremental hardware verification](https://www.cs.utexas.edu/~hunt/FMCAD/FMCAD11/papers/8.pdf) (2011) | 30-61x faster on unchanged designs, 2-3x after a large change | Checked |
+| [FuseIC3](https://www.cs.utexas.edu/~hunt/FMCAD/FMCAD17/preprints/s7p2.pdf) (2017) | Median 1.75x across design variants | Checked |
+| [CLAD](https://arxiv.org/abs/2612.11771) (2026 preprint) | 3.8-5.1x less time per property when reusing proofs on one design | Checked |
+| [Cross-problem clause sharing](https://publikationen.bibliothek.kit.edu/1000170323/152753260) (thesis) | Slight or no speedup with checking, about 10% where checking could be skipped | Checked |
+| [Reoptimization of integer programs](https://arxiv.org/abs/2308.08986) (2023) | Branching history helps in general, not when the objective changes | Checked |
+| [Unit commitment](https://arxiv.org/abs/1902.01697) (2019) | 4.3x faster with guarantees, on similar instances | Checked |
+| [Cache-a-lot](https://arxiv.org/abs/2504.07642) (2025) | Reuses solver results across formulas; saved 5% on one suite, far more on harder ones | Checked |
+| [REM](https://arxiv.org/abs/2610.27377) (2026 preprint) | Agent memory cut one model's cost by 17%, but made the strongest models worse | Checked |
+| [GreenTrie](https://arxiv.org/abs/1501.07174), [verification witnesses](https://www.sosy-lab.org/research/pub/2024-SPIN.Software_Verification_Witnesses_2.0.pdf), [Cadence proof caching](https://dvcon-proceedings.org/wp-content/uploads/ML_Driven-Verification-A-Step-Function-in-Productivity-and-Throughput.pdf) | Reuse across programs, exchange between tools, a commercial tool's technique | Search summary |
+
+Program synthesis, abstract interpretation, provenance and meta-learning were not studied in depth.

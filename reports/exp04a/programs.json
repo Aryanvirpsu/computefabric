@@ -1,0 +1,75 @@
+{
+ "experiment": "programs",
+ "environment": {
+  "timestamp_utc": "2026-12-24T09:33:46+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 5.9,
+  "on_ac_power": true,
+  "battery_percent": 74,
+  "background_cpu_percent": 18.3,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cu132",
+  "torch_threads": 16,
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU, 610.88, P8, 180 MHz, 11.28 W, 48",
+  "git_commit": "4b95a08df6dcc91872a74c5a8527a471a1dd575c",
+  "git_dirty": true,
+  "seed": 20261223,
+  "battery_percent_end": 74,
+  "process_peak_rss_mb": 622.3046875
+ },
+ "programs": [
+  {
+   "program": "A",
+   "seconds": 1.3460966999991797,
+   "work_avoided": 0.0,
+   "plans": {
+    "native": 1,
+    "exact": 0,
+    "rows": 0,
+    "synthesis": 0
+   },
+   "results_read": 0,
+   "results_written": 1,
+   "disk_mb": 195.71904,
+   "damaged": 0
+  },
+  {
+   "program": "B",
+   "seconds": 0.7714666000101715,
+   "work_avoided": 0.0,
+   "plans": {
+    "native": 2,
+    "exact": 0,
+    "rows": 0,
+    "synthesis": 0
+   },
+   "results_read": 0,
+   "results_written": 1,
+   "disk_mb": 335.801152,
+   "damaged": 0
+  },
+  {
+   "program": "C",
+   "seconds": 0.6918158000044059,
+   "work_avoided": 0.7757233616587773,
+   "plans": {
+    "native": 1,
+    "exact": 0,
+    "rows": 1,
+    "synthesis": 0
+   },
+   "results_read": 2,
+   "results_written": 3,
+   "disk_mb": 506.319696,
+   "damaged": 0,
+   "seconds_without": 0.673859700007597,
+   "error": 0.00017165393334452652,
+   "error_without": 0.00018292370704486887
+  }
+ ]
+}

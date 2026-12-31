@@ -1,0 +1,700 @@
+{
+ "experiment": "blocks_cpu",
+ "environment": {
+  "timestamp_utc": "2026-12-24T07:07:22+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 6.0,
+  "on_ac_power": true,
+  "battery_percent": 100,
+  "background_cpu_percent": 52.6,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cu132",
+  "torch_threads": 8,
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU, 610.88, P8, 180 MHz, 11.23 W, 51",
+  "git_commit": "3a94b840a1727e7c189622f476f7c0d087e8a7cb",
+  "git_dirty": true,
+  "seed": 20261223,
+  "battery_percent_end": 100,
+  "process_peak_rss_mb": 3082.04296875
+ },
+ "reps": 5,
+ "rows": {
+  "ridge over 5 folds": {
+   "timings": {
+    "native": {
+     "median_ms": 495.9169999929145,
+     "p95_ms": 506.06562001630664,
+     "min_ms": 463.11149999382906,
+     "max_ms": 506.58470002235845,
+     "n": 5
+    },
+    "exact": {
+     "median_ms": 563.6962999997195,
+     "p95_ms": 629.4674000062514,
+     "min_ms": 519.3562000058591,
+     "max_ms": 634.6715000108816,
+     "n": 5
+    },
+    "special": {
+     "median_ms": 130.99420000799,
+     "p95_ms": 142.09445999586023,
+     "min_ms": 108.14580001169816,
+     "max_ms": 144.54619999742135,
+     "n": 5
+    },
+    "auto": {
+     "median_ms": 337.4723000160884,
+     "p95_ms": 355.92479999759234,
+     "min_ms": 302.1632000163663,
+     "max_ms": 356.55389999737963,
+     "n": 5
+    },
+    "cse": {
+     "median_ms": 494.11690002307296,
+     "p95_ms": 591.2857799849007,
+     "min_ms": 442.1948999806773,
+     "max_ms": 593.1474999815691,
+     "n": 5
+    },
+    "isolated": {
+     "median_ms": 594.3359000084456,
+     "p95_ms": 703.8205600052606,
+     "min_ms": 558.6739999998827,
+     "max_ms": 712.8462000109721,
+     "n": 5
+    }
+   },
+   "relative_error": {
+    "native": 3.7831451851936226e-06,
+    "exact": 3.7831451851936226e-06,
+    "special": 3.386630108017889e-06,
+    "auto": 3.8072692827798405e-06,
+    "cse": 3.7831451851936226e-06,
+    "isolated": 3.8072692827798405e-06
+   },
+   "failed": {
+    "inductor": "InductorError: CppCompileError: C++ compile error\n\nCommand:\ncl /I ~/AppData/Roaming/uv/python/cpython-3.13-windows-x86",
+    "compile": "NotImplementedError: \"arange_cpu\" not implemented for 'UInt16'"
+   },
+   "auto_stats": {
+    "requests": 10,
+    "native": 6,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 4,
+    "declined": 0,
+    "unprofitable": 4,
+    "readbacks": 8,
+    "index_transfers": 0,
+    "snapshots": 0,
+    "snapshot_bytes": 0,
+    "verified_bytes": 0,
+    "flops_native": 192768000000.0,
+    "flops_done": 87168000000.0,
+    "discovery_s": 0.0030928999999999996,
+    "stored_bytes": 40080000,
+    "stored_results": 15
+   },
+   "isolated_stats": {
+    "requests": 10,
+    "native": 6,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 4,
+    "declined": 0,
+    "unprofitable": 4,
+    "readbacks": 8,
+    "index_transfers": 0,
+    "snapshots": 32,
+    "snapshot_bytes": 561920000,
+    "verified_bytes": 1559072000,
+    "flops_native": 192768000000.0,
+    "flops_done": 87168000000.0,
+    "discovery_s": 0.10894720000000004,
+    "stored_bytes": 40080000,
+    "stored_results": 15
+   },
+   "extra_peak_gpu_mb": {},
+   "auto_saving_vs_best_general_pct": 31.701931263567385,
+   "special_saving_vs_best_general_pct": 73.48922896547899,
+   "arithmetic_avoided_pct": 54.7808764940239
+  },
+  "ridge, data appended": {
+   "timings": {
+    "native": {
+     "median_ms": 858.6283999902662,
+     "p95_ms": 908.4510800021235,
+     "min_ms": 795.9259000199381,
+     "max_ms": 915.4697000049055,
+     "n": 5
+    },
+    "exact": {
+     "median_ms": 1010.7435000245459,
+     "p95_ms": 1180.0136399921028,
+     "min_ms": 984.3148999789264,
+     "max_ms": 1212.5831999874208,
+     "n": 5
+    },
+    "special": {
+     "median_ms": 132.56669999100268,
+     "p95_ms": 140.24598001269624,
+     "min_ms": 125.01490002614446,
+     "max_ms": 140.9900000144262,
+     "n": 5
+    },
+    "auto": {
+     "median_ms": 167.3486000217963,
+     "p95_ms": 223.6294199945405,
+     "min_ms": 163.33809998468496,
+     "max_ms": 236.36499998974614,
+     "n": 5
+    },
+    "cse": {
+     "median_ms": 853.8461000134703,
+     "p95_ms": 948.9076799887698,
+     "min_ms": 804.4366000103764,
+     "max_ms": 968.3736999868415,
+     "n": 5
+    },
+    "isolated": {
+     "median_ms": 455.3554999874905,
+     "p95_ms": 480.7726399914827,
+     "min_ms": 452.2049000079278,
+     "max_ms": 482.17649999423884,
+     "n": 5
+    }
+   },
+   "relative_error": {
+    "native": 3.4060740249674998e-06,
+    "exact": 3.4060740249674998e-06,
+    "special": 3.1521659450338035e-06,
+    "auto": 3.1521659450338035e-06,
+    "cse": 3.4060740249674998e-06,
+    "isolated": 3.1521659450338035e-06
+   },
+   "failed": {
+    "inductor": "InductorError: CppCompileError: C++ compile error\n\nCommand:\ncl /I ~/AppData/Roaming/uv/python/cpython-3.13-windows-x86",
+    "compile": "NotImplementedError: \"arange_cpu\" not implemented for 'UInt16'"
+   },
+   "auto_stats": {
+    "requests": 22,
+    "native": 2,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 20,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 22,
+    "index_transfers": 0,
+    "snapshots": 0,
+    "snapshot_bytes": 0,
+    "verified_bytes": 0,
+    "flops_native": 397584000000.0,
+    "flops_done": 48192000000.0,
+    "discovery_s": 0.0006479000000000004,
+    "stored_bytes": 84336000,
+    "stored_results": 42
+   },
+   "isolated_stats": {
+    "requests": 22,
+    "native": 2,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 20,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 22,
+    "index_transfers": 0,
+    "snapshots": 66,
+    "snapshot_bytes": 971168000,
+    "verified_bytes": 3387008000,
+    "flops_native": 397584000000.0,
+    "flops_done": 48192000000.0,
+    "discovery_s": 0.07972990000000003,
+    "stored_bytes": 84336000,
+    "stored_results": 42
+   },
+   "extra_peak_gpu_mb": {},
+   "auto_saving_vs_best_general_pct": 80.40061317617354,
+   "special_saving_vs_best_general_pct": 84.4741692924625,
+   "arithmetic_avoided_pct": 87.87878787878788
+  },
+  "ridge, sliding window": {
+   "timings": {
+    "native": {
+     "median_ms": 630.9789999795612,
+     "p95_ms": 636.5065400081221,
+     "min_ms": 580.8221000188496,
+     "max_ms": 636.6549000085797,
+     "n": 5
+    },
+    "exact": {
+     "median_ms": 716.0322999989148,
+     "p95_ms": 771.2789799843449,
+     "min_ms": 691.4427000156138,
+     "max_ms": 773.5456999798771,
+     "n": 5
+    },
+    "special": {
+     "median_ms": 215.6271999992896,
+     "p95_ms": 224.1835399880074,
+     "min_ms": 199.24710001214407,
+     "max_ms": 225.90279998257756,
+     "n": 5
+    },
+    "auto": {
+     "median_ms": 254.76890002028085,
+     "p95_ms": 275.2834399987478,
+     "min_ms": 227.34449998824857,
+     "max_ms": 277.00410000397824,
+     "n": 5
+    },
+    "cse": {
+     "median_ms": 622.3486999806482,
+     "p95_ms": 625.6989600136876,
+     "min_ms": 596.2567999958992,
+     "max_ms": 625.9232000156771,
+     "n": 5
+    },
+    "isolated": {
+     "median_ms": 533.1286000146065,
+     "p95_ms": 544.7954799921717,
+     "min_ms": 487.84769998746924,
+     "max_ms": 546.7739999876358,
+     "n": 5
+    }
+   },
+   "relative_error": {
+    "native": 3.1530902168654153e-06,
+    "exact": 3.1530902168654153e-06,
+    "special": 3.3476306822444804e-06,
+    "auto": 3.3476306822444804e-06,
+    "cse": 3.1530902168654153e-06,
+    "isolated": 3.3476306822444804e-06
+   },
+   "failed": {
+    "inductor": "InductorError: CppCompileError: C++ compile error\n\nCommand:\ncl /I ~/AppData/Roaming/uv/python/cpython-3.13-windows-x86",
+    "compile": "NotImplementedError: \"arange_cpu\" not implemented for 'UInt16'"
+   },
+   "auto_stats": {
+    "requests": 22,
+    "native": 2,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 20,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 22,
+    "index_transfers": 0,
+    "snapshots": 0,
+    "snapshot_bytes": 0,
+    "verified_bytes": 0,
+    "flops_native": 265056000000.0,
+    "flops_done": 72288000000.0,
+    "discovery_s": 0.0005011000000000002,
+    "stored_bytes": 124496000,
+    "stored_results": 62
+   },
+   "isolated_stats": {
+    "requests": 22,
+    "native": 2,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 20,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 22,
+    "index_transfers": 0,
+    "snapshots": 68,
+    "snapshot_bytes": 802496000,
+    "verified_bytes": 2593952000,
+    "flops_native": 265056000000.0,
+    "flops_done": 72288000000.0,
+    "discovery_s": 0.08535939999999996,
+    "stored_bytes": 124496000,
+    "stored_results": 62
+   },
+   "extra_peak_gpu_mb": {},
+   "auto_saving_vs_best_general_pct": 59.06331932111326,
+   "special_saving_vs_best_general_pct": 65.35267125873415,
+   "arithmetic_avoided_pct": 72.72727272727273
+  },
+  "covariance of 8 overlapping 95% samples": {
+   "timings": {
+    "native": {
+     "median_ms": 988.3251000137534,
+     "p95_ms": 1206.0442199755926,
+     "min_ms": 923.0897999950685,
+     "max_ms": 1250.291099975584,
+     "n": 5
+    },
+    "exact": {
+     "median_ms": 1105.6471000192687,
+     "p95_ms": 1198.8520400016569,
+     "min_ms": 978.0242999840993,
+     "max_ms": 1209.3246000004,
+     "n": 5
+    },
+    "special": {
+     "median_ms": 178.40619999333285,
+     "p95_ms": 229.74594000261274,
+     "min_ms": 163.52079997886904,
+     "max_ms": 236.82069999631494,
+     "n": 5
+    },
+    "auto": {
+     "median_ms": 490.25040000560693,
+     "p95_ms": 645.9928000112996,
+     "min_ms": 475.6228000042029,
+     "max_ms": 675.1720000174828,
+     "n": 5
+    },
+    "cse": {
+     "median_ms": 1033.9757000037935,
+     "p95_ms": 1311.4204799814615,
+     "min_ms": 945.3916999918874,
+     "max_ms": 1375.7846999797039,
+     "n": 5
+    },
+    "compile": {
+     "median_ms": 1026.38830000069,
+     "p95_ms": 1198.7613600038458,
+     "min_ms": 981.0529999958817,
+     "max_ms": 1201.5393000037875,
+     "n": 5
+    },
+    "isolated": {
+     "median_ms": 1018.6294000013731,
+     "p95_ms": 1065.776139992522,
+     "min_ms": 983.3792000135873,
+     "max_ms": 1071.8597999948543,
+     "n": 5
+    }
+   },
+   "relative_error": {
+    "native": 1.8100601805950265e-07,
+    "exact": 1.8100601805950265e-07,
+    "special": 1.9192065214717883e-07,
+    "auto": 1.924713794376116e-07,
+    "cse": 1.8100601805950265e-07,
+    "compile": 1.8100601805950265e-07,
+    "isolated": 1.924713794376116e-07
+   },
+   "failed": {
+    "inductor": "InductorError: CppCompileError: C++ compile error\n\nCommand:\ncl /I ~/AppData/Roaming/uv/python/cpython-3.13-windows-x86",
+    "compile_backend": "aot_eager_decomp_partition"
+   },
+   "auto_stats": {
+    "requests": 8,
+    "native": 1,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 7,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 13,
+    "index_transfers": 0,
+    "snapshots": 0,
+    "snapshot_bytes": 0,
+    "verified_bytes": 0,
+    "flops_native": 364800000000.0,
+    "flops_done": 64664000000.0,
+    "discovery_s": 0.003603600000000001,
+    "stored_bytes": 80000000,
+    "stored_results": 20
+   },
+   "isolated_stats": {
+    "requests": 8,
+    "native": 1,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 0,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 7,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 13,
+    "index_transfers": 0,
+    "snapshots": 33,
+    "snapshot_bytes": 1619200000,
+    "verified_bytes": 2860800000,
+    "flops_native": 364800000000.0,
+    "flops_done": 64664000000.0,
+    "discovery_s": 0.2756036,
+    "stored_bytes": 80000000,
+    "stored_results": 20
+   },
+   "extra_peak_gpu_mb": {},
+   "auto_saving_vs_best_general_pct": 50.39583634992325,
+   "special_saving_vs_best_general_pct": 81.94863208565177,
+   "arithmetic_avoided_pct": 82.27412280701755
+  },
+  "8 rank-8 variants of one matrix": {
+   "timings": {
+    "native": {
+     "median_ms": 224.49729999061674,
+     "p95_ms": 253.38912000879643,
+     "min_ms": 200.60989999910817,
+     "max_ms": 256.8046000087634,
+     "n": 5
+    },
+    "exact": {
+     "median_ms": 277.79769999324344,
+     "p95_ms": 297.4335599981714,
+     "min_ms": 256.0559999838006,
+     "max_ms": 300.36480000126176,
+     "n": 5
+    },
+    "special": {
+     "median_ms": 81.2246999994386,
+     "p95_ms": 86.0348200192675,
+     "min_ms": 75.71569998981431,
+     "max_ms": 87.07950002280995,
+     "n": 5
+    },
+    "auto": {
+     "median_ms": 110.3395999816712,
+     "p95_ms": 125.06125998916104,
+     "min_ms": 103.250999993179,
+     "max_ms": 128.2669999927748,
+     "n": 5
+    },
+    "cse": {
+     "median_ms": 207.39039999898523,
+     "p95_ms": 288.38599999435246,
+     "min_ms": 198.5782999836374,
+     "max_ms": 306.170399999246,
+     "n": 5
+    },
+    "compile": {
+     "median_ms": 218.71059999102727,
+     "p95_ms": 242.4704400182236,
+     "min_ms": 214.51620000880212,
+     "max_ms": 246.6625000233762,
+     "n": 5
+    },
+    "isolated": {
+     "median_ms": 144.53459999640472,
+     "p95_ms": 149.3121000006795,
+     "min_ms": 132.99369998276234,
+     "max_ms": 149.31310000247322,
+     "n": 5
+    }
+   },
+   "relative_error": {
+    "native": 0.0,
+    "exact": 0.0,
+    "special": 6.240944158017878e-08,
+    "auto": 6.240944158017878e-08,
+    "cse": 0.0,
+    "compile": 0.0,
+    "isolated": 6.240944158017878e-08
+   },
+   "failed": {
+    "inductor": "InductorError: CppCompileError: C++ compile error\n\nCommand:\ncl /I ~/AppData/Roaming/uv/python/cpython-3.13-windows-x86",
+    "compile_backend": "aot_eager_decomp_partition"
+   },
+   "auto_stats": {
+    "requests": 16,
+    "native": 9,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 7,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 0,
+    "declined": 0,
+    "unprofitable": 1,
+    "readbacks": 22,
+    "index_transfers": 0,
+    "snapshots": 0,
+    "snapshot_bytes": 0,
+    "verified_bytes": 0,
+    "flops_native": 96128000000.0,
+    "flops_done": 14816000000.0,
+    "discovery_s": 0.00029430000000000005,
+    "stored_bytes": 56000000,
+    "stored_results": 9
+   },
+   "isolated_stats": {
+    "requests": 16,
+    "native": 9,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 7,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 0,
+    "declined": 0,
+    "unprofitable": 1,
+    "readbacks": 22,
+    "index_transfers": 0,
+    "snapshots": 43,
+    "snapshot_bytes": 188768000,
+    "verified_bytes": 284256000,
+    "flops_native": 96128000000.0,
+    "flops_done": 14816000000.0,
+    "discovery_s": 0.019739800000000002,
+    "stored_bytes": 56000000,
+    "stored_results": 9
+   },
+   "extra_peak_gpu_mb": {},
+   "auto_saving_vs_best_general_pct": 46.79618729593506,
+   "special_saving_vs_best_general_pct": 60.83487953162923,
+   "arithmetic_avoided_pct": 84.58721704394141
+  },
+  "5 merges of 3 weight matrices": {
+   "timings": {
+    "native": {
+     "median_ms": 237.4969000229612,
+     "p95_ms": 513.4363199817016,
+     "min_ms": 223.95200000028126,
+     "max_ms": 571.8772999825887,
+     "n": 5
+    },
+    "exact": {
+     "median_ms": 290.21449998253956,
+     "p95_ms": 656.1649599985684,
+     "min_ms": 273.8880999968387,
+     "max_ms": 740.218899998581,
+     "n": 5
+    },
+    "special": {
+     "median_ms": 149.22169997589663,
+     "p95_ms": 460.9903400007169,
+     "min_ms": 135.57199999922886,
+     "max_ms": 536.6315999999642,
+     "n": 5
+    },
+    "auto": {
+     "median_ms": 165.5105000245385,
+     "p95_ms": 789.327179995598,
+     "min_ms": 153.049300017301,
+     "max_ms": 942.5185000000056,
+     "n": 5
+    },
+    "cse": {
+     "median_ms": 265.2589000063017,
+     "p95_ms": 479.2266000004019,
+     "min_ms": 225.26880001532845,
+     "max_ms": 532.6984999992419,
+     "n": 5
+    },
+    "compile": {
+     "median_ms": 258.71479997294955,
+     "p95_ms": 958.3219000080134,
+     "min_ms": 224.8599999875296,
+     "max_ms": 1108.8183000101708,
+     "n": 5
+    },
+    "isolated": {
+     "median_ms": 224.3577000044752,
+     "p95_ms": 231.40569999231957,
+     "min_ms": 204.05590001610108,
+     "max_ms": 231.63659998681396,
+     "n": 5
+    }
+   },
+   "relative_error": {
+    "native": 0.0,
+    "exact": 0.0,
+    "special": 6.066986466374036e-08,
+    "auto": 6.104322120098256e-08,
+    "cse": 0.0,
+    "compile": 0.0,
+    "isolated": 6.104322120098256e-08
+   },
+   "failed": {
+    "inductor": "InductorError: CppCompileError: C++ compile error\n\nCommand:\ncl /I ~/AppData/Roaming/uv/python/cpython-3.13-windows-x86",
+    "compile_backend": "aot_eager_decomp_partition"
+   },
+   "auto_stats": {
+    "requests": 8,
+    "native": 3,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 5,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 0,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 11,
+    "index_transfers": 0,
+    "snapshots": 0,
+    "snapshot_bytes": 0,
+    "verified_bytes": 0,
+    "flops_native": 96000000000.0,
+    "flops_done": 36000000000.0,
+    "discovery_s": 0.0002199,
+    "stored_bytes": 72000000,
+    "stored_results": 3
+   },
+   "isolated_stats": {
+    "requests": 8,
+    "native": 3,
+    "exact": 0,
+    "append": 0,
+    "synthesis": 5,
+    "numerical_rejections": 0,
+    "invalidated": 0,
+    "evicted": 0,
+    "rows": 0,
+    "declined": 0,
+    "unprofitable": 0,
+    "readbacks": 11,
+    "index_transfers": 0,
+    "snapshots": 30,
+    "snapshot_bytes": 232000000,
+    "verified_bytes": 352000000,
+    "flops_native": 96000000000.0,
+    "flops_done": 36000000000.0,
+    "discovery_s": 0.021978699999999993,
+    "stored_bytes": 72000000,
+    "stored_results": 3
+   },
+   "extra_peak_gpu_mb": {},
+   "auto_saving_vs_best_general_pct": 30.310458785551752,
+   "special_saving_vs_best_general_pct": 37.16899043251938,
+   "arithmetic_avoided_pct": 62.5
+  }
+ }
+}

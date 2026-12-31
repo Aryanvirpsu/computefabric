@@ -1,0 +1,153 @@
+{
+ "experiment": "observers",
+ "environment": {
+  "timestamp_utc": "2026-12-24T07:11:19+00:00",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel(R) Core(TM) Ultra 7 255H",
+  "logical_cpus": 16,
+  "ram_total_gb": 23.4,
+  "ram_available_gb": 5.8,
+  "on_ac_power": true,
+  "battery_percent": 100,
+  "background_cpu_percent": 24.6,
+  "python": "3.13.16",
+  "numpy": "2.5.5",
+  "torch": "2.16.0+cu132",
+  "torch_threads": 8,
+  "cuda": "13.2",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU, 610.88, P8, 180 MHz, 11.01 W, 48",
+  "git_commit": "3a94b840a1727e7c189622f476f7c0d087e8a7cb",
+  "git_dirty": true,
+  "seed": 20261223,
+  "battery_percent_end": 100,
+  "process_peak_rss_mb": 791.37109375
+ },
+ "capture": {
+  "straight-line": {
+   "function_mode": {
+    "products": 2,
+    "selects": 2,
+    "sees_data_access": false
+   },
+   "dispatch_mode": {
+    "products": 2,
+    "selects": 2,
+    "sees_data_access": false
+   },
+   "fx": {
+    "products": 2
+   },
+   "dynamo": {
+    "graphs": 1,
+    "products": 2,
+    "first_call_s": 2.1082287000026554
+   }
+  },
+  "data-dependent branch": {
+   "function_mode": {
+    "products": 2,
+    "selects": 0,
+    "sees_data_access": false
+   },
+   "dispatch_mode": {
+    "products": 2,
+    "selects": 0,
+    "sees_data_access": false
+   },
+   "fx": {
+    "error": "TypeError: float() argument must be a string or a real number, not 'Proxy'"
+   },
+   "dynamo": {
+    "graphs": 2,
+    "products": 2,
+    "first_call_s": 0.4621243999863509
+   }
+  },
+  "loop to convergence": {
+   "function_mode": {
+    "products": 101,
+    "selects": 1,
+    "sees_data_access": false
+   },
+   "dispatch_mode": {
+    "products": 101,
+    "selects": 1,
+    "sees_data_access": false
+   },
+   "fx": {
+    "error": "TypeError: float() argument must be a string or a real number, not 'Proxy'"
+   },
+   "dynamo": {
+    "graphs": 0,
+    "products": 0,
+    "first_call_s": 0.05076460001873784
+   }
+  },
+  ".data write": {
+   "function_mode": {
+    "products": 2,
+    "selects": 0,
+    "sees_data_access": true
+   },
+   "dispatch_mode": {
+    "products": 2,
+    "selects": 0,
+    "sees_data_access": false
+   },
+   "fx": {
+    "products": 2
+   },
+   "dynamo": {
+    "graphs": 1,
+    "products": 2,
+    "first_call_s": 0.05737960000988096
+   }
+  },
+  "scikit-learn Ridge": {
+   "function_mode": {
+    "products": 5,
+    "selects": 5,
+    "sees_data_access": false
+   },
+   "dispatch_mode": {
+    "products": 5,
+    "selects": 3,
+    "sees_data_access": false
+   },
+   "fx": {
+    "error": "TypeError: array_namespace requires at least one non-scalar array input"
+   },
+   "dynamo": {
+    "error": "InternalTorchDynamoError: NotImplementedError: ",
+    "graphs": 0,
+    "products": 0
+   }
+  }
+ },
+ "overhead_us_per_op": {
+  "unwatched op (relu)": {
+   "none": 2.031880000140518,
+   "function_mode_empty": 3.7939999951049685,
+   "dispatch_mode_empty": 9.13233999744989,
+   "computefabric": 3.265000000828877
+  },
+  "tiny add": {
+   "none": 2.182120000361465,
+   "function_mode_empty": 3.924300003563985,
+   "dispatch_mode_empty": 9.182099997997284,
+   "computefabric": 8.50370000116527
+  },
+  "tiny product": {
+   "none": 2.4051450003753416,
+   "function_mode_empty": 4.656440002145246,
+   "dispatch_mode_empty": 8.750219998182729,
+   "computefabric": 5.554359999950975
+  },
+  "described add, 64x64": {
+   "none": 2.4546649990952574,
+   "function_mode_empty": 4.1488599963486195,
+   "dispatch_mode_empty": 8.844780002254993,
+   "computefabric": 13.765260000946
+  }
+ }
+}
